@@ -67,6 +67,13 @@ app/src/test/java/io/lwx/silica/
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## Measured (POCO 21121210G, Android 14)
+
+Release APK 938 KB (debug 1.22 MB); cold start `am start -W` 426–442 ms
+(debug build, 3 runs); `dumpsys meminfo` PSS ~82 MB while a note is open
+(Java heap ~10 MB, native heap ~7 MB, graphics surface ~44 MB for 1080×2400).
+Same-phone Obsidian 1.15.1: 17.0 MB APKs, ~0.93–1.06 s cold start, ~88 MB PSS.
+
 ## Debug automation (`BuildConfig.DEBUG` only)
 
 `maybeRunFromIntent` in `MainActivity` calls the same methods the UI calls,

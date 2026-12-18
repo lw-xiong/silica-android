@@ -18,6 +18,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84.svg" alt="Android 8+">
   <img src="https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg" alt="Zero runtime dependencies">
+  <img src="https://img.shields.io/badge/APK-0.9%20MB-brightgreen.svg" alt="0.9 MB APK">
+  <img src="https://img.shields.io/badge/cold%20start-0.4%20s-brightgreen.svg" alt="0.4 s cold start">
 </p>
 
 <p align="center">
@@ -71,6 +73,29 @@ More captions and the light-theme captures: [docs/DEMOS.md](docs/DEMOS.md).
 - **Five color schemes** — switch from the drawer or palette, applied live
   across the reader, editor highlighter, graph, canvas, drawer and sheets.
 
+## By the numbers
+
+Measured on the test phone (POCO 21121210G, Android 14, HyperOS) against the
+Obsidian Android build installed on the same phone (md.obsidian 1.15.1):
+
+| | Silica for Android | Obsidian Android |
+|---|---|---|
+| APK size | **0.9 MB** release (938 KB; 1.2 MB debug = installed) | 17.0 MB (base + splits) |
+| Cold start (launch → first frame) | **~0.43 s** (426–442 ms, 3 runs, debug build) | ~0.93–1.06 s |
+| Memory (PSS, note open) | **~82 MB** total — ~10 MB Java heap, ~7 MB native heap; 44 MB is the graphics surface for a 1080×2400 screen | ~88 MB |
+| Runtime dependencies | **0** — no WebView, no JS engine | Capacitor WebView (3.4 MB JS + 595 KB CSS) |
+| Test suite | 40 JVM tests | — |
+
+Obsidian's APK is 4.7 MB of WebView code wrapped around the 13 MB desktop web
+app; this client is 0.9 MB of native Kotlin because the editor, parser,
+renderer, graph and canvas are all written against Android's own views.
+
+Reproduce: `./gradlew assembleRelease` (`app/build/outputs/apk/release/`),
+`adb shell am start -W -n io.lwx.silica/.MainActivity`, and
+`adb shell dumpsys meminfo io.lwx.silica`. Cold start is the debug build
+(release is slightly faster); the release APK is unsigned — sign before
+installing.
+
 ## Color schemes
 
 | Scheme | Base | Accent |
@@ -120,7 +145,9 @@ Full contract and tested scenarios: [docs/PROTOCOL.md](docs/PROTOCOL.md).
   the vault syncs over your own LAN to your desktop, free, with no Syncthing
   relay and no subscription.
 - **Native and tiny.** One Kotlin activity, framework views, zero runtime
-  dependencies — no WebView, ~1 MB APK, MIT licensed.
+  dependencies, no WebView. 0.9 MB release APK vs 17 MB for Obsidian's APKs on
+  the same phone; ~0.43 s cold start vs ~1 s; ~82 MB PSS vs ~88 MB. MIT
+  licensed.
 - **Sync on save**, conflict copies, sha256-verified transfers.
 - **Where Obsidian is still ahead** (honestly): plugin ecosystem, community
   themes, typeset math (KaTeX), mermaid diagrams, inline images, editing on
