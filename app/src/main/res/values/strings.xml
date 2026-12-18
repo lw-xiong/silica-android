@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silica</string>
+    <string name="subtitle">LAN Direct sync for your vault</string>
+
+    <string name="kicker_connection">CONNECTION</string>
+    <string name="status_not_connected">Not connected</string>
+    <string name="label_host">Hub address</string>
+    <string name="hint_host">192.168.1.20</string>
+    <string name="label_port">Port</string>
+    <string name="hint_port">8787</string>
+    <string name="label_code">Pairing code</string>
+    <string name="hint_code">6 digits</string>
+    <string name="action_connect">Connect</string>
+
+    <string name="kicker_sync">SYNC</string>
+    <string name="sync_idle">Connect to your desktop hub, then sync.</string>
+    <string name="never_synced">Never synced</string>
+    <string name="action_sync">Sync now</string>
+    <string name="checking_hub">Checking hub…</string>
+    <string name="syncing">Syncing…</string>
+    <string name="connected_fmt">Connected · %1$s</string>
+    <string name="summary_fmt">Pulled %1$d · Pushed %2$d · Conflicts %3$d · Deleted %4$d · Errors %5$d</string>
+    <string name="status_up_to_date">Already up to date</string>
+    <string name="status_synced_fmt">Synced with %1$s</string>
+    <string name="status_synced_conflict">Synced — conflict copies kept on this phone</string>
+    <string name="status_synced_errors">Synced with errors — see activity</string>
+    <string name="status_state_reset">Sync state reset. Next sync compares from scratch.</string>
+
+    <string name="kicker_activity">ACTIVITY</string>
+    <string name="activity_empty">No activity yet.</string>
+
+    <string name="footer_hint">On the desktop, start the hub:\nsilica &lt;vault&gt; --lan-sync</string>
+    <string name="action_reset">Reset sync state</string>
+    <string name="reset_title">Reset sync state?</string>
+    <string name="reset_message">Next sync re-compares every file from scratch. Conflicting files become conflict copies; nothing is deleted.</string>
+    <string name="reset_positive">Reset</string>
+    <string name="reset_negative">Cancel</string>
+
+    <string name="err_host">Enter the hub address shown on the desktop.</string>
+    <string name="err_port">Port must be between 1 and 65535.</string>
+    <string name="err_code">Enter the pairing code shown on the desktop.</string>
+    <string name="err_bad_token">Wrong pairing code — check the 6 digits on the desktop.</string>
+    <string name="err_connect">Could not connect — check the address and that the hub is running.</string>
+    <string name="err_timeout">Timed out — is the desktop hub running?</string>
+</resources>

@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+signing-config.properties
+*.jks
+*.keystore

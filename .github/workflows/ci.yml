@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Every uses: is pinned to the full 40-char commit SHA of the release it
+      # names, with the tag as a trailing comment, so a moved tag cannot change
+      # the code that runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Assert every action is pinned to a commit SHA
+        run: |
+          set -euo pipefail
+          BAD="$(grep -nE '^[[:space:]]*(-[[:space:]]+)?uses: ' .github/workflows/*.yml \
+                 | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' \
+                 | grep -vE 'uses: \./' || true)"
+          if [ -n "$BAD" ]; then
+            printf '%s\n' "$BAD" >&2
+            echo "every remote uses: must name a 40-char commit SHA, with the release tag as a trailing comment" >&2
+            exit 1
+          fi
+
+      # Sonatype 429s shared runner egress and Gradle does not retry; the
+      # mirror init script keeps cold runs off Maven Central's front door.
+      - name: Take what Gradle downloads from Maven Central from its mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven_central_mirror.gradle ~/.gradle/init.d/
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cache the Gradle dependency metadata and wrapper distribution
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-9
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Test
+        run: ./gradlew test --no-daemon
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: silica-android-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
