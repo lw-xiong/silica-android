@@ -153,9 +153,8 @@ see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Related
 
 - **Silica desktop** — [lw-xiong/Silica](https://github.com/lw-xiong/Silica):
-  the protocol source of truth (`crates/silica-lan-sync`) and the vault
-  formats this client mirrors. Repo relationship follows 9router-go's pattern:
-  main repo owns protocol/release assets, companion repos consume it.
+  the desktop app whose hub (`crates/silica-lan-sync`) this client pairs with
+  and whose vault formats it mirrors.
 - The empty-state logo is the official master
   (`crates/silica/assets/logo.png` from the desktop repo).
 
