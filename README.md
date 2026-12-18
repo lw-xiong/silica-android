@@ -39,6 +39,23 @@ on the local Wi-Fi, no cloud account, no Syncthing).
 - **Sync & hub**: connect (address, port, pairing code), Sync now, activity
   log, reset sync state.
 
+## Why this instead of Obsidian mobile
+
+- **Obsidian's feel, without the account.** Same dark tokens, tab strip,
+  floating pill navbar, drawer, live-preview editor and graph — but the vault
+  syncs over your own LAN to your desktop through a token-checked local hub:
+  no Obsidian account, no Sync subscription, no Syncthing relay, no cloud.
+- **Sync on save.** Saving an edit while connected pushes it to the hub in the
+  background; the three-way engine never overwrites a concurrent edit (it keeps
+  a conflict copy on the phone instead).
+- **Native and tiny.** One Kotlin activity, framework views, zero runtime
+  dependencies — no WebView, ~1 MB APK, MIT licensed.
+- **Where Obsidian is still ahead.** Plugin ecosystem, themes, canvas, PDF
+  export, tables/callouts/embeds/math/mermaid rendering, rename-updates-links,
+  and the import of an existing on-device vault. This app is for people who
+  want an Obsidian-shaped vault client and free LAN sync to their desktop, not
+  a full platform replacement.
+
 ## How the repos connect
 
 The pattern is the one [9router-go](https://github.com/9router-go) uses between

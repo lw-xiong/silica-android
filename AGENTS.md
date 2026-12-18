@@ -150,6 +150,18 @@ Pass single-line `--es` values — a newline breaks `am` quoting.
 - Reading typography: h1..h6 use `Palette.HEADING_SCALE` bold; checked tasks
   are struck through + muted; code is monospace on `#2E2E2E`; links accent red.
 
+## Empty workspace
+
+`ic_logo_wireframe` is the Silica crystal-in-ore mark drawn as monochrome line
+art (shield contour, centre crystal with spine and facet, crack lines, ore
+holes), tinted muted and centred above "No note open" — the same treatment as
+Obsidian's `logo-wireframe` (a stroke-only logo, never the coloured raster).
+Keep it outline-only; do not embed `logo.png`.
+
+On pause, a dirty editor is saved and, if a hub is configured, synced
+automatically — sync on save is the product's main differentiator (free LAN
+sync, no account), so do not gate it behind a tap.
+
 ## Theme tokens (do not drift)
 
 Obsidian dark tokens in `colors.xml` / `Palette`: bg `#1C1C1C`, surface

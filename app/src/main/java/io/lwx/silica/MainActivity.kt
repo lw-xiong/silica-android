@@ -236,7 +236,11 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        if (editing && currentTab()?.kind == TabKind.NOTE) saveEditor()
+        val saved = editing && currentTab()?.kind == TabKind.NOTE && saveEditor()
+        // Auto-sync on save: the LAN hub is free and local, so a saved edit goes out without a tap.
+        if (saved && prefs.getString("host", "").orEmpty().isNotEmpty() && prefs.getString("token", "").orEmpty().isNotEmpty()) {
+            doSync()
+        }
     }
 
     override fun onDestroy() {
@@ -597,14 +601,13 @@ class MainActivity : Activity() {
         editor.setSelection(0)
     }
 
-    private fun saveEditor() {
-        val t = currentTab() ?: return
-        if (t.kind != TabKind.NOTE || t.key.isEmpty()) return
-        if (!editorDirty && lastRenderedPath == t.key) {
-            // still write when explicitly asked through the debug append path
-        }
+    private fun saveEditor(): Boolean {
+        val t = currentTab() ?: return false
+        if (t.kind != TabKind.NOTE || t.key.isEmpty()) return false
+        val changed = editorDirty
         runCatching { NoteStore.write(vaultDir, t.key, editor.text.toString()) }
         editorDirty = false
+        return changed
     }
 
     private fun toggleMode() {
@@ -1361,7 +1364,7 @@ class MainActivity : Activity() {
             showEdit()
             intent.getStringExtra("append")?.let { text ->
                 editor.append(text)
-                saveEditor()
+                if (intent.getBooleanExtra("dirty", false)) editorDirty = true else saveEditor()
             }
         }
         if (intent.getBooleanExtra("drawer", false)) {
