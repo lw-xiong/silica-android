@@ -158,6 +158,14 @@ muted `#B3B3B3`, faint `#666666`, accent red `#D92D20` (pressed `#B42318`).
 No purple, no gradients, no glassmorphism. Red is spent on the active tab,
 links, the primary action, and problems.
 
+Surface rules: one radius family (rows/inner 8, cards & buttons 12, inputs 10,
+sheets 16, pills 28), concentric nesting; elevation carries depth for floating
+chrome (navbar 10dp, mode toggle 6dp, tray 8dp, drawer/sheets 16dp) and ripples
+(`bg_row`, `bg_nav_action`, `bg_btn_*`) carry touch feedback — never a second
+colour for pressed state. Drawer rebuilds its tree rows in place on folder
+toggle (`fillRows`), never reopen the overlay. Section labels are muted 11sp
+`CONNECTION`/`SYNC`/`ACTIVITY` kickers, not red.
+
 ## Device quirks (measured on MIUI/HyperOS V816, Android 14)
 
 - `adb install` fails with `INSTALL_FAILED_USER_RESTRICTED` until Developer

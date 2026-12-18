@@ -2,12 +2,13 @@
 <resources>
     <!-- Obsidian dark theme tokens (color-base-00..100), Silica red accent. -->
     <color name="bg">#1C1C1C</color>
-    <color name="bg_alt">#212121</color>
+    <color name="bg_alt">#232323</color>
     <color name="surface">#282828</color>
     <color name="surface_alt">#2E2E2E</color>
     <color name="surface_pressed">#333333</color>
     <color name="border">#333333</color>
     <color name="border_strong">#3F3F3F</color>
+    <color name="divider">#2A2A2A</color>
     <color name="fg">#DADADA</color>
     <color name="muted">#B3B3B3</color>
     <color name="faint">#666666</color>
@@ -16,6 +17,8 @@
     <color name="red_pressed">#B42318</color>
     <color name="red_dim">#5A1713</color>
     <color name="red_soft">#33D92D20</color>
+    <color name="ripple">#22FFFFFF</color>
+    <color name="ripple_strong">#40FFFFFF</color>
     <color name="code_bg">#2E2E2E</color>
-    <color name="overlay">#99000000</color>
+    <color name="overlay">#B3000000</color>
 </resources>

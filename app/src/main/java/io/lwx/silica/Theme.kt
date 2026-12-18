@@ -8,6 +8,7 @@ object Palette {
     const val SURFACE_ALT = 0xFF2E2E2E.toInt()
     const val BORDER = 0xFF333333.toInt()
     const val BORDER_STRONG = 0xFF3F3F3F.toInt()
+    const val DIVIDER = 0xFF2A2A2A.toInt()
     const val FG = 0xFFDADADA.toInt()
     const val MUTED = 0xFFB3B3B3.toInt()
     const val FAINT = 0xFF666666.toInt()

@@ -99,7 +99,12 @@
     <string name="search_pane_empty">Type to search every note.</string>
     <string name="search_pane_no_results">No matches for "%1$s".</string>
     <string name="search_pane_results_fmt">%1$d matches in %2$d files</string>
-    <string name="empty_workspace">Open a note from the sidebar, or create a new one.</string>
+    <string name="empty_workspace">Open a note from the files drawer, or start a new one.</string>
+    <string name="empty_title">No note open</string>
+    <string name="empty_new">New note</string>
+    <string name="empty_files">Browse files</string>
+    <string name="switcher_footer">Tap a note to open · type a new name to create</string>
+    <string name="palette_footer">Type to filter commands</string>
     <string name="toggle_to_reading">Reading view</string>
     <string name="toggle_to_editing">Editing view</string>
     <string name="words_fmt">%1$d words</string>

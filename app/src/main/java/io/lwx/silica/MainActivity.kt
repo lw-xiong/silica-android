@@ -113,6 +113,7 @@ class MainActivity : Activity() {
     private var graphDirty = true
     private val overlays = ArrayList<View>()
     private var searchRunnable: Runnable? = null
+    private var drawerRefresh: (() -> Unit)? = null
 
     private val density: Float get() = resources.displayMetrics.density
     private val vaultDir: File get() = File(filesDir, "vault")
@@ -180,6 +181,8 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.nav_menu).setOnClickListener { showDrawer() }
         findViewById<View>(R.id.btn_tab_new).setOnClickListener { createNoteAndEdit("") }
         btnModeToggle.setOnClickListener { toggleMode() }
+        findViewById<View>(R.id.btn_empty_new).setOnClickListener { createNoteAndEdit("") }
+        findViewById<View>(R.id.btn_empty_files).setOnClickListener { showDrawer() }
 
         // Editor
         LivePreviewController(editor).attach()
@@ -282,32 +285,38 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), 0, dp(4), 0)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply { marginEnd = dp(2) }
-                if (isActive) setBackgroundResource(R.drawable.bg_tab_active)
+                setPadding(dp(10), 0, dp(2), 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+                setBackgroundResource(if (isActive) R.drawable.bg_tab_active else R.drawable.bg_row)
                 isClickable = true
                 setOnClickListener { activateTab(i) }
                 setOnLongClickListener { showTabMenu(i); true }
             }
             val icon = ImageView(this).apply {
                 setImageResource(tabIcon.getValue(t.kind))
-                setColorFilter(if (isActive) Palette.FG else Palette.MUTED)
-                layoutParams = LinearLayout.LayoutParams(dp(14), dp(14))
+                setColorFilter(if (isActive) Palette.ACCENT else Palette.MUTED)
+                layoutParams = LinearLayout.LayoutParams(dp(15), dp(15))
             }
             val label = TextView(this).apply {
                 text = title
                 textSize = 13f
                 setTextColor(if (isActive) Palette.FG else Palette.MUTED)
-                maxWidth = dp(120)
+                typeface = if (isActive) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
+                maxWidth = dp(132)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(5), 0, dp(6), 0)
+                setPadding(dp(6), 0, dp(2), 0)
             }
             val close = TextView(this).apply {
                 text = "×"
-                textSize = 15f
+                textSize = 16f
+                gravity = Gravity.CENTER
                 setTextColor(Palette.FAINT)
-                setPadding(dp(4), 0, dp(4), 0)
+                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
+                setBackgroundResource(R.drawable.bg_nav_action)
                 setOnClickListener { closeTab(i) }
             }
             row.addView(icon)
@@ -315,10 +324,10 @@ class MainActivity : Activity() {
             row.addView(close)
             tabContainer.addView(row)
         }
+        navTabCount.visibility = if (tabs.size > 1) View.VISIBLE else View.GONE
         navTabCount.text = tabs.size.toString()
         updateNavState()
     }
-
     private fun updateNavState() {
         navBack.setColorFilter(if (backStack.isNotEmpty()) Palette.FG else Palette.FAINT)
         navForward.setColorFilter(if (forwardStack.isNotEmpty()) Palette.FG else Palette.FAINT)
@@ -531,10 +540,10 @@ class MainActivity : Activity() {
             }
             backlinksList.addView(empty)
         } else {
-            for (b in bl) {
+            for ((index, b) in bl.withIndex()) {
                 val box = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(8), 0, dp(8))
+                    setPadding(dp(4), dp(10), dp(4), dp(10))
                     setBackgroundResource(R.drawable.bg_row)
                     isClickable = true
                     setOnClickListener { openNote(b.note.path) }
@@ -542,6 +551,7 @@ class MainActivity : Activity() {
                 val title = TextView(this).apply {
                     text = b.note.title
                     textSize = 15f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setTextColor(Palette.FG)
                 }
                 val ctx = TextView(this).apply {
@@ -550,11 +560,17 @@ class MainActivity : Activity() {
                     setTextColor(Palette.MUTED)
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(0, dp(2), 0, 0)
+                    setPadding(0, dp(3), 0, 0)
                 }
                 box.addView(title)
                 box.addView(ctx)
                 backlinksList.addView(box)
+                if (index < bl.size - 1) {
+                    backlinksList.addView(View(this).apply {
+                        setBackgroundColor(Palette.DIVIDER)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+                    })
+                }
             }
         }
         noteWords.text = getString(R.string.words_fmt, NoteStore.wordCount(Markdown.plainText(mdText)))
@@ -625,13 +641,15 @@ class MainActivity : Activity() {
                 setTextColor(Palette.FG)
                 gravity = Gravity.CENTER
                 setBackgroundResource(R.drawable.bg_btn_text)
-                minWidth = dp(44)
-                height = dp(44)
-                setPadding(dp(10), 0, dp(10), 0)
+                minWidth = dp(42)
+                setPadding(dp(8), 0, dp(8), 0)
                 isClickable = true
                 setOnClickListener { action() }
             }
-            toolbar.addView(b)
+            toolbar.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply {
+                marginStart = dp(1)
+                marginEnd = dp(1)
+            })
         }
     }
 
@@ -660,109 +678,137 @@ class MainActivity : Activity() {
         closeOverlays()
         val overlay = FrameLayout(this)
         val backdrop = View(this).apply {
-            setBackgroundColor(0x99000000.toInt())
+            setBackgroundColor(0xB3000000.toInt())
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            alpha = 0f
             setOnClickListener { closeOverlays() }
         }
-        val panelWidth = min((resources.displayMetrics.widthPixels * 0.84f).toInt(), dp(330))
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Palette.SURFACE)
+        val panelWidth = min((resources.displayMetrics.widthPixels * 0.84f).toInt(), dp(336))
+        val panel = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Palette.SURFACE)
+                setStroke(dp(1) / 2, Palette.BORDER)
+            }
+            elevation = dp(16).toFloat()
             layoutParams = FrameLayout.LayoutParams(panelWidth, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        // Header
+        val inner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(8))
+            setPadding(dp(20), dp(18), dp(20), dp(12))
         }
         header.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 20f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 21f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Palette.FG)
         })
         header.addView(TextView(this).apply {
             text = vaultLabelText()
             textSize = 12f
             setTextColor(Palette.MUTED)
+            setPadding(0, dp(2), 0, 0)
         })
-        panel.addView(header)
+        inner.addView(header)
+        inner.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+        })
 
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), 0, dp(8), dp(16))
+            setPadding(dp(8), dp(8), dp(8), dp(16))
         }
-        // New note
-        col.addView(drawerRow(getString(R.string.drawer_new_note), R.drawable.ic_plus, 0, false) {
-            closeOverlays()
-            createNoteAndEdit("")
-        })
-        col.addView(drawerSection(getString(R.string.drawer_files)))
-        val notes = NoteStore.listNotes(vaultDir)
-        val tree = NoteStore.buildTree(notes, collapsedFolders)
-        val currentPath = if (currentTab()?.kind == TabKind.NOTE) currentTab()!!.key else null
-        for (item in tree) {
-            if (item.isFolder) {
-                val expanded = item.path !in collapsedFolders
-                col.addView(drawerRow(item.name, if (expanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right, item.depth, false, onClick = {
-                    if (expanded) collapsedFolders.add(item.path) else collapsedFolders.remove(item.path)
-                    closeOverlays()
-                    showDrawer()
-                }))
-            } else {
-                val isCurrent = item.path == currentPath
-                col.addView(drawerRow(item.name, 0, item.depth, isCurrent, icon = R.drawable.ic_file, longClick = {
-                    closeOverlays()
-                    AlertDialog.Builder(this)
-                        .setItems(arrayOf("Rename note", "Delete note")) { _, which ->
-                            if (which == 0) renameNoteDialog(item.path) else confirmDeleteNote(item.path)
-                        }.show()
-                }, onClick = {
-                    closeOverlays()
-                    openNote(item.path)
-                }))
+
+        fun fillRows() {
+            col.removeAllViews()
+            col.addView(drawerRow(getString(R.string.drawer_new_note), R.drawable.ic_plus, 0, false) {
+                closeOverlays()
+                createNoteAndEdit("")
+            })
+            col.addView(drawerSection(getString(R.string.drawer_files)))
+            val notes = NoteStore.listNotes(vaultDir)
+            val tree = NoteStore.buildTree(notes, collapsedFolders)
+            val currentPath = if (currentTab()?.kind == TabKind.NOTE) currentTab()!!.key else null
+            for (item in tree) {
+                if (item.isFolder) {
+                    val expanded = item.path !in collapsedFolders
+                    col.addView(drawerRow(
+                        item.name,
+                        if (expanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right,
+                        item.depth, false, iconSize = 14,
+                    ) {
+                        if (expanded) collapsedFolders.add(item.path) else collapsedFolders.remove(item.path)
+                        fillRows()
+                    })
+                } else {
+                    val isCurrent = item.path == currentPath
+                    col.addView(drawerRow(item.name, 0, item.depth, isCurrent, icon = R.drawable.ic_file, longClick = {
+                        AlertDialog.Builder(this)
+                            .setItems(arrayOf("Rename note", "Delete note")) { _, which ->
+                                if (which == 0) renameNoteDialog(item.path) else confirmDeleteNote(item.path)
+                            }.show()
+                    }) {
+                        closeOverlays()
+                        openNote(item.path)
+                    })
+                }
             }
+            col.addView(drawerDivider())
+            col.addView(drawerSection(getString(R.string.drawer_views)))
+            col.addView(drawerRow(getString(R.string.drawer_graph), R.drawable.ic_graph, 0, false) {
+                closeOverlays(); openSpecial(TabKind.GRAPH)
+            })
+            col.addView(drawerRow(getString(R.string.drawer_search), R.drawable.ic_search, 0, false) {
+                closeOverlays(); openSpecial(TabKind.SEARCH)
+            })
+            col.addView(drawerRow(getString(R.string.drawer_sync), R.drawable.ic_sync, 0, false) {
+                closeOverlays(); openSpecial(TabKind.SYNC)
+            })
+            col.addView(drawerRow(getString(R.string.drawer_palette), R.drawable.ic_command, 0, false) {
+                closeOverlays(); showPalette()
+            })
         }
-        col.addView(drawerDivider())
-        col.addView(drawerSection(getString(R.string.drawer_views)))
-        col.addView(drawerRow(getString(R.string.drawer_graph), R.drawable.ic_graph, 0, false) {
-            closeOverlays(); openSpecial(TabKind.GRAPH)
-        })
-        col.addView(drawerRow(getString(R.string.drawer_search), R.drawable.ic_search, 0, false) {
-            closeOverlays(); openSpecial(TabKind.SEARCH)
-        })
-        col.addView(drawerRow(getString(R.string.drawer_sync), R.drawable.ic_sync, 0, false) {
-            closeOverlays(); openSpecial(TabKind.SYNC)
-        })
-        col.addView(drawerRow(getString(R.string.drawer_palette), R.drawable.ic_palette, 0, false) {
-            closeOverlays(); showPalette()
-        })
+        fillRows()
+        drawerRefresh = { fillRows() }
         scroll.addView(col)
-        panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        inner.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        panel.addView(inner)
+        panel.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER_STRONG)
+            layoutParams = FrameLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END)
+        })
 
         overlay.addView(backdrop)
         overlay.addView(panel)
         root.addView(overlay)
         overlays.add(overlay)
         panel.translationX = -panelWidth.toFloat()
-        panel.animate().translationX(0f).setDuration(180).start()
+        panel.animate().translationX(0f).setDuration(200)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        backdrop.animate().alpha(1f).setDuration(200).start()
     }
 
     private fun drawerSection(label: String): TextView = TextView(this).apply {
         text = label
         textSize = 11f
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         letterSpacing = 0.1f
         setTextColor(Palette.FAINT)
-        setPadding(dp(10), dp(14), dp(10), dp(6))
+        setPadding(dp(12), dp(16), dp(12), dp(6))
     }
 
     private fun drawerDivider(): View = View(this).apply {
         setBackgroundColor(Palette.BORDER)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-            topMargin = dp(10)
+            topMargin = dp(12)
             bottomMargin = dp(4)
+            marginStart = dp(8)
+            marginEnd = dp(8)
         }
     }
 
@@ -772,14 +818,15 @@ class MainActivity : Activity() {
         depth: Int,
         highlight: Boolean,
         icon: Int = iconRes,
+        iconSize: Int = 17,
         longClick: (() -> Unit)? = null,
         onClick: () -> Unit,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10 + depth * 16), 0, dp(8), 0)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40))
+            setPadding(dp(12 + depth * 16), 0, dp(10), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42))
             setBackgroundResource(R.drawable.bg_row)
             isClickable = true
             setOnClickListener { onClick() }
@@ -788,15 +835,16 @@ class MainActivity : Activity() {
         val iconView = ImageView(this).apply {
             setImageResource(icon)
             setColorFilter(if (highlight) Palette.ACCENT else Palette.MUTED)
-            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+            layoutParams = LinearLayout.LayoutParams(dp(iconSize), dp(iconSize))
         }
         val labelView = TextView(this).apply {
             text = label
-            textSize = 14f
+            textSize = 14.5f
+            typeface = if (highlight) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
             setTextColor(if (highlight) Palette.ACCENT else Palette.FG)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(8), 0, 0, 0)
+            setPadding(dp(10), 0, 0, 0)
         }
         row.addView(iconView)
         row.addView(labelView)
@@ -814,26 +862,34 @@ class MainActivity : Activity() {
         closeOverlays()
         val overlay = FrameLayout(this)
         val backdrop = View(this).apply {
-            setBackgroundColor(0x99000000.toInt())
+            setBackgroundColor(0xB3000000.toInt())
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            alpha = 0f
             setOnClickListener { closeOverlays() }
         }
+        panel.elevation = dp(16).toFloat()
         panel.layoutParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply {
-            leftMargin = dp(10)
-            rightMargin = dp(10)
+            leftMargin = dp(12)
+            rightMargin = dp(12)
             topMargin = marginTop
         }
         overlay.addView(backdrop)
         overlay.addView(panel)
         root.addView(overlay)
         overlays.add(overlay)
+        panel.alpha = 0f
+        panel.translationY = -dp(8).toFloat()
+        panel.animate().alpha(1f).translationY(0f).setDuration(160)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        backdrop.animate().alpha(1f).setDuration(160).start()
     }
 
     private fun closeOverlays() {
         for (v in overlays) root.removeView(v)
         overlays.clear()
+        drawerRefresh = null
     }
 
     private fun showQuickSwitcher() {
@@ -847,45 +903,72 @@ class MainActivity : Activity() {
             setTextColor(Palette.FG)
             setHintTextColor(Palette.FAINT)
             setBackgroundResource(R.drawable.bg_input)
-            setPadding(dp(12), dp(11), dp(12), dp(11))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             textSize = 16f
             isSingleLine = true
         }
         val list = ListView(this).apply {
-            divider = null
+            divider = android.graphics.drawable.ColorDrawable(Palette.DIVIDER)
+            dividerHeight = 1
             selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
-            setPadding(0, dp(6), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340))
         }
         panel.addView(input)
+        panel.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                topMargin = dp(8)
+            }
+        })
         panel.addView(list)
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.switcher_footer)
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(Palette.FAINT)
+            setPadding(0, dp(10), 0, dp(4))
+        })
         overlayBase(panel)
 
         val notes = NoteStore.listNotes(vaultDir)
-        var rows: List<Pair<String, Any>> = emptyList() // (title, Note or String-query for create)
+        var rows: List<Pair<String, Any>> = emptyList()
         val adapter = object : BaseAdapter() {
             override fun getCount(): Int = rows.size
             override fun getItem(position: Int): Any = rows[position]
             override fun getItemId(position: Int): Long = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                val col = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(10), dp(8), dp(10), dp(8))
-                }
                 val (title, payload) = rows[position]
-                col.addView(TextView(this@MainActivity).apply {
+                val isCreate = payload is String
+                val row = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(14), dp(11), dp(14), dp(11))
+                }
+                row.addView(ImageView(this@MainActivity).apply {
+                    setImageResource(if (isCreate) R.drawable.ic_plus else R.drawable.ic_file)
+                    setColorFilter(if (isCreate) Palette.ACCENT else Palette.MUTED)
+                    layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+                })
+                val texts = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), 0, 0, 0)
+                }
+                texts.addView(TextView(this@MainActivity).apply {
                     text = title
                     textSize = 15f
-                    setTextColor(Palette.FG)
+                    setTextColor(if (isCreate) Palette.ACCENT else Palette.FG)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 })
                 if (payload is Note) {
-                    col.addView(TextView(this@MainActivity).apply {
+                    texts.addView(TextView(this@MainActivity).apply {
                         text = payload.path
                         textSize = 12f
                         setTextColor(Palette.MUTED)
                     })
                 }
-                return col
+                row.addView(texts)
+                return row
             }
         }
         list.adapter = adapter
@@ -910,11 +993,7 @@ class MainActivity : Activity() {
         list.setOnItemClickListener { _, _, position, _ ->
             val (_, payload) = rows.getOrNull(position) ?: return@setOnItemClickListener
             closeOverlays()
-            if (payload is Note) {
-                openNote(payload.path)
-            } else {
-                createNoteAndEdit(payload as String)
-            }
+            if (payload is Note) openNote(payload.path) else createNoteAndEdit(payload as String)
         }
         input.requestFocus()
     }
@@ -923,14 +1002,21 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_sheet)
-            setPadding(dp(8), dp(12), dp(8), dp(8))
+            setPadding(dp(8), dp(14), dp(8), dp(10))
         }
         panel.addView(TextView(this).apply {
             text = getString(R.string.tab_switcher_title)
             textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Palette.FG)
-            setPadding(dp(10), dp(4), dp(10), dp(8))
+            setPadding(dp(14), dp(2), dp(10), dp(10))
+        })
+        panel.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                marginStart = dp(8)
+                marginEnd = dp(8)
+            }
         })
         val tabIcon = mapOf(
             TabKind.NOTE to R.drawable.ic_file, TabKind.GRAPH to R.drawable.ic_graph,
@@ -948,8 +1034,8 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(10), 0, dp(6), 0)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46))
+                setPadding(dp(14), 0, dp(6), 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(2) }
                 setBackgroundResource(R.drawable.bg_row)
                 isClickable = true
                 setOnClickListener {
@@ -966,16 +1052,19 @@ class MainActivity : Activity() {
                 text = title
                 textSize = 15f
                 setTextColor(if (i == active) Palette.ACCENT else Palette.FG)
-                setPadding(dp(10), 0, 0, 0)
+                typeface = if (i == active) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
+                setPadding(dp(12), 0, 0, 0)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             row.addView(TextView(this).apply {
                 text = "×"
-                textSize = 18f
+                textSize = 17f
+                gravity = Gravity.CENTER
                 setTextColor(Palette.MUTED)
-                setPadding(dp(10), 0, dp(10), 0)
+                layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+                setBackgroundResource(R.drawable.bg_nav_action)
                 setOnClickListener {
                     closeOverlays()
                     closeTab(i)
@@ -986,8 +1075,11 @@ class MainActivity : Activity() {
         panel.addView(TextView(this).apply {
             text = getString(R.string.tab_switcher_new)
             textSize = 15f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Palette.ACCENT)
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setPadding(dp(14), dp(12), dp(10), dp(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(4) }
+            setBackgroundResource(R.drawable.bg_row)
             setOnClickListener {
                 closeOverlays()
                 createNoteAndEdit("")
@@ -1007,18 +1099,31 @@ class MainActivity : Activity() {
             setTextColor(Palette.FG)
             setHintTextColor(Palette.FAINT)
             setBackgroundResource(R.drawable.bg_input)
-            setPadding(dp(12), dp(11), dp(12), dp(11))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             textSize = 16f
             isSingleLine = true
         }
         val list = ListView(this).apply {
-            divider = null
+            divider = android.graphics.drawable.ColorDrawable(Palette.DIVIDER)
+            dividerHeight = 1
             selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
-            setPadding(0, dp(6), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340))
         }
         panel.addView(input)
+        panel.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                topMargin = dp(8)
+            }
+        })
         panel.addView(list)
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.palette_footer)
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(Palette.FAINT)
+            setPadding(0, dp(10), 0, dp(4))
+        })
         overlayBase(panel)
 
         val commands = listOf<Pair<Int, () -> Unit>>(
@@ -1039,12 +1144,23 @@ class MainActivity : Activity() {
             override fun getItem(position: Int): Any = shown[position]
             override fun getItemId(position: Int): Long = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                return TextView(this@MainActivity).apply {
+                val row = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                }
+                row.addView(ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.ic_command)
+                    setColorFilter(Palette.MUTED)
+                    layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+                })
+                row.addView(TextView(this@MainActivity).apply {
                     text = getString(shown[position].first)
                     textSize = 15f
                     setTextColor(Palette.FG)
-                    setPadding(dp(10), dp(11), dp(10), dp(11))
-                }
+                    setPadding(dp(12), 0, 0, 0)
+                })
+                return row
             }
         }
         list.adapter = adapter
@@ -1167,18 +1283,27 @@ class MainActivity : Activity() {
         override fun getItemId(position: Int): Long = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val hit = searchHits[position]
+            val row = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
+            row.addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_file)
+                setColorFilter(Palette.FAINT)
+                layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { topMargin = dp(2) }
+            })
             val col = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(8), dp(16), dp(8))
+                setPadding(dp(12), 0, 0, 0)
             }
             col.addView(TextView(this@MainActivity).apply {
                 text = hit.note.title
                 textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(Palette.FG)
             })
             val line = hit.line.trim()
-            val trimmedStart = hit.line.indexOf(line.take(1))
+            val trimmedStart = if (line.isEmpty()) 0 else hit.line.indexOf(line.take(1))
             val snippet = SpannableStringBuilder(line.take(160))
             val ms = (hit.matchStart - trimmedStart).coerceIn(0, snippet.length)
             val me = (hit.matchEnd - trimmedStart).coerceIn(ms, snippet.length)
@@ -1192,9 +1317,10 @@ class MainActivity : Activity() {
                 setTextColor(Palette.MUTED)
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(0, dp(2), 0, 0)
+                setPadding(0, dp(3), 0, 0)
             })
-            return col
+            row.addView(col)
+            return row
         }
     }
 
@@ -1238,7 +1364,13 @@ class MainActivity : Activity() {
                 saveEditor()
             }
         }
-        if (intent.getBooleanExtra("drawer", false)) showDrawer()
+        if (intent.getBooleanExtra("drawer", false)) {
+            showDrawer()
+            intent.getStringExtra("collapse")?.let { path ->
+                if (path in collapsedFolders) collapsedFolders.remove(path) else collapsedFolders.add(path)
+                drawerRefresh?.invoke()
+            }
+        }
         if (intent.getBooleanExtra("switcher", false)) showQuickSwitcher()
         if (intent.getBooleanExtra("palette", false)) showPalette()
         if (intent.getBooleanExtra("tabs", false)) showTabSwitcher()
