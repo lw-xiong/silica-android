@@ -1,14 +1,17 @@
 # AGENTS.md — silica-android
 
 Operating contract for agents working in this repo. Read it before changing
-anything; it encodes decisions that were measured on a real device.
+anything; it encodes decisions measured on a real device and on Obsidian's
+shipped Android bundle (md.obsidian 1.15.1, dissected with REA/jadx).
 
 ## What this repo is
 
-The Android companion for Silica LAN Direct sync. One Gradle module (`:app`),
-Kotlin, zero runtime dependencies (framework views, `HttpURLConnection`,
-`org.json`, `java.security.MessageDigest`). Test-only dependency: JUnit and a
-JVM `org.json`.
+The Android companion for Silica LAN Direct sync — a native vault client in
+Obsidian mobile's shape: tab strip, floating pill navbar, drawer file tree,
+reading view, live-preview editor, graph, search, quick switcher, command
+palette, sync. One Gradle module (`:app`), Kotlin, zero runtime dependencies
+(framework views, `HttpURLConnection`, `org.json`, `MessageDigest`).
+Test-only deps: JUnit and JVM `org.json`.
 
 ## The wire contract is not ours
 
@@ -27,23 +30,73 @@ speaks:
 
 Auth is `X-Silica-Token` on every request, including ping.
 
+## How Obsidian Android does it (dissection, REA)
+
+Source: `md.obsidian` 1.15.1 APK pulled from the phone (`adb shell pm path`,
+split APKs), jadx on the dex, `assets/public/{index.html,app.js,app.css}`
+(3.4 MB / 595 KB) read directly. REA 7.2.0 CLI is current (`rea --version`);
+its Android provider needs a caller-supplied `REA_JADX_MCP_JAR` (not
+installed), so jadx was driven directly for dex work.
+
+- **Architecture**: Capacitor WebView (`md.obsidian.MainActivity extends
+  com.getcapacitor.m`, `capacitor.config.json` webDir `mobile`) around the
+  same web app as desktop. Native layer is only plugins (filesystem, keyboard,
+  statusbar, app, preferences, secure-storage, haptics, splash, browser,
+  clipboard, device, keep-awake, in-app-review) plus app widgets and Quick
+  Settings tiles. CSP `sandbox` header on `_capacitor_file_` responses.
+- **Mobile chrome is CSS on the same app**: `is-mobile`/`is-phone` classes,
+  `.mobile-navbar` (floating pill, raised), `.mobile-toolbar` (floating pill
+  above the keyboard), `.workspace-tab-header` strip, `.workspace-drawer`.
+- **Navbar actions, in order** (app.js): back (chevron-left), forward
+  (chevron-right), quick switcher (search), new tab (+), tabs (tab-frame
+  icon + tab count → mobile tab switcher), menu (hamburger, long-press =
+  ribbon menu).
+- **Pull down from top** = `mobilePullAction: "command-palette:open"`.
+- **Mobile toolbar commands**: undo, redo, insert-wikilink, insert-embed,
+  insert-tag, attach-file, set-heading, toggle-bold, toggle-italics,
+  toggle-strikethrough, toggle-highlight, toggle-code, toggle-blockquote,
+  toggle-comments, insert-link, bullet/numbered list, checklist, indent,
+  unindent. Rendered in monospace inside a pill.
+- **Editor defaults**: `livePreview: true`, `foldHeading`, `foldIndent`,
+  `showLineNumber: false`, `showIndentGuide: true`, `tabSize: 4`,
+  `smartIndentList: true`, CodeMirror 6. Live preview = markers hidden on
+  lines the cursor is not on.
+- **Dark theme tokens**: base-00 `#1C1C1C`, 05 `#212121`, 10 `#232323`, 20
+  `#282828`, 25 `#2E2E2E`, 30 `#333333`, 35 `#3F3F3F`, 40 `#555555`, 50
+  `#666666`, 60 `#999999`, 70 `#B3B3B3`, 100 `#DADADA`; text-normal = base-100
+  (not pure white), text-muted = base-70, text-faint = base-50; selection =
+  accent at 20 %; radius s/m/l = 4/8/12; header 40 px; body 16 px / 1.5;
+  p-spacing 1 rem; heading scale 1.618 / 1.462 / 1.318 / 1.188 / 1.076 / 1 em;
+  list-spacing 0.075 em.
+- **Graph defaults**: `centerStrength 0.518`, `repelStrength 10`,
+  `linkStrength 1`, `linkDistance 250`; node = text-muted, focused = accent,
+  line = base-35, label = text-normal. Silica's `graph/view.rs`: radius
+  `2.5 + sqrt(degree) * 1.2`, label threshold by zoom.
+- **Checked tasks** are struck through and muted; **status bar** hidden on
+  mobile; **ribbon** becomes the drawer's tab list.
+
+Clean room: the bundle is the reference for *behavior and tokens*, never for
+code or assets. Silica's red `#D92D20` replaces Obsidian's purple accent.
+
 ## Layout
 
 ```
 app/src/main/java/io/lwx/silica/
-  SyncEngine.kt    three-way sync; pure Kotlin + java.io — no Android imports,
-                   so the whole engine tests on the JVM
-  HubClient.kt     protocol v1 over HttpURLConnection
-  NoteStore.kt     note listing, atomic writes, wikilink resolution, backlinks (pure Kotlin)
-  Markdown.kt      Obsidian-flavoured markdown -> HTML + link extraction (pure Kotlin)
-  GraphData.kt     link graph + force layout mirroring Silica's graph/layout.rs (pure Kotlin)
-  GraphView.kt     Canvas renderer for the graph: pan, pinch zoom, tap node
-  MainActivity.kt  tabs Notes / Graph / Sync, framework views, Executors + Handler
-  NoteActivity.kt  reading view: rendered markdown, tappable wikilinks, backlinks, Edit
-  EditorActivity.kt source editor with insert toolbar, autosave on pause/back
+  SyncEngine.kt     three-way sync; pure Kotlin + java.io (JVM-tested)
+  HubClient.kt      protocol v1 over HttpURLConnection
+  NoteStore.kt      list/tree, atomic writes, resolve, backlinks, search, fuzzy, rename (pure)
+  Markdown.kt       block + inline parser for Obsidian markdown (pure)
+  Syntax.kt         live-preview spans over raw text, MARKER hide flags (pure)
+  GraphData.kt      link graph + force layout mirroring Silica graph/layout.rs (pure)
+  Theme.kt          Obsidian dark tokens + heading scale (Palette)
+  NoteRenderer.kt   ParsedDoc -> Spanned (reading view typography)
+  LiveEditor.kt     LiveEditor EditText + LiveHighlighter + LivePreviewController
+  GraphView.kt      Canvas graph: muted nodes, accent focus, labels, pan/zoom/tap
+  MainActivity.kt   workspace: tabs, pill navbar, drawer, quick switcher, tab switcher,
+                    palette, search pane, note read/edit, graph pane, sync pane
 app/src/test/java/io/lwx/silica/
-  SyncEngineTest.kt  FakeHub on a raw ServerSocket + the full sync scenario matrix
-  VaultViewsTest.kt  Markdown, NoteStore, GraphData/GraphLayout tests
+  SyncEngineTest.kt  FakeHub on a raw ServerSocket + sync scenario matrix
+  VaultViewsTest.kt  Markdown, Syntax, NoteStore, Graph tests
 ```
 
 ## Commands
@@ -52,28 +105,25 @@ app/src/test/java/io/lwx/silica/
 ./gradlew test                    # JVM tests (also compile-checks the app)
 ./gradlew assembleDebug           # APK at app/build/outputs/apk/debug/
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n io.lwx.silica/.MainActivity \
-  --es host 127.0.0.1 --es port 8788 --es token 112233 --ez autosync true
 ```
 
-The `am start` extras are a **debug-build-only** hook (`BuildConfig.DEBUG`
-guards `maybeRunFromIntent`): MIUI blocks adb input injection, so this is how
-connect/sync and navigation are driven end-to-end from a script. It runs the
-same `doConnect()`/`doSync()` the buttons run, and can open a tab or a note:
+Debug-build automation hook (`BuildConfig.DEBUG` guards `maybeRunFromIntent`):
+MIUI blocks adb input injection, so navigation and editing are driven from
+`am start` extras. It calls the same methods the UI buttons call:
 
 ```sh
-adb shell am start -n io.lwx.silica/.MainActivity --es tab graph
 adb shell am start -n io.lwx.silica/.MainActivity --es open "Notes/Daily.md"
+adb shell am start -n io.lwx.silica/.MainActivity --es tab graph
+adb shell am start -n io.lwx.silica/.MainActivity --es tab search --es query "Home"
+adb shell am start -n io.lwx.silica/.MainActivity --ez drawer true
+adb shell am start -n io.lwx.silica/.MainActivity --ez switcher true
+adb shell am start -n io.lwx.silica/.MainActivity --ez palette true
+adb shell am start -n io.lwx.silica/.MainActivity --ez tabs true
 adb shell am start -n io.lwx.silica/.MainActivity --es edit "Notes/Daily.md" --es append "TEXT"
+adb shell am start -n io.lwx.silica/.MainActivity --es host 127.0.0.1 --es port 8788 --es token 112233 --ez autosync true
 ```
 
-`--es append` appends text in the editor and saves (exercises the save path).
-Pass single-line values — a newline in an `--es` argument breaks `am` quoting.
-
-Obsidian's Android app (md.obsidian, Capacitor WebView + CodeMirror + web
-graph) is the reference for feature shape: bottom nav, mobile insert toolbar,
-tappable wikilinks, graph tap-to-open. Do not copy its bundle — clean-room
-from Silica's spec and the app's own tests.
+Pass single-line `--es` values — a newline breaks `am` quoting.
 
 ## Sync semantics — do not weaken these
 
@@ -90,13 +140,23 @@ from Silica's spec and the app's own tests.
   both, and say so in the commit.
 - A sync-semantics change without a new case in `SyncEngineTest` is not done.
 
+## Editor / reader rules
+
+- One parser: `Markdown.parse` feeds the reading view, link extraction,
+  backlinks and the live-preview highlighter (`Syntax` shares the rules).
+- `Syntax.MARKER` spans hide on every line except the cursor line; bullet,
+  numbered and task markers (`hide = false`) stay visible. If a marker type is
+  added, decide its `hide` flag and cover it in `SyntaxTest`.
+- Reading typography: h1..h6 use `Palette.HEADING_SCALE` bold; checked tasks
+  are struck through + muted; code is monospace on `#2E2E2E`; links accent red.
+
 ## Theme tokens (do not drift)
 
-bg `#0A0A0A` · surface `#141414` · pressed `#1F1F1F` · border `#262626`/`#3A3A3A`
-· text `#FFFFFF` · muted `#A3A3A3` · hint `#6B6B6B` · red `#D92D20`
-(pressed `#B42318`, disabled `#7A1E16`). No purple, no gradients, no
-glassmorphism. Red is spent on the primary button, section kickers, and
-problems only. Framework `Theme.Material.NoActionBar`, one Activity.
+Obsidian dark tokens in `colors.xml` / `Palette`: bg `#1C1C1C`, surface
+`#282828`, surface_alt `#2E2E2E`, border `#333333`/`#3F3F3F`, fg `#DADADA`,
+muted `#B3B3B3`, faint `#666666`, accent red `#D92D20` (pressed `#B42318`).
+No purple, no gradients, no glassmorphism. Red is spent on the active tab,
+links, the primary action, and problems.
 
 ## Device quirks (measured on MIUI/HyperOS V816, Android 14)
 
@@ -105,13 +165,15 @@ problems only. Framework `Theme.Material.NoActionBar`, one Activity.
 - `adb shell input`, `wm size`, `wm density`, `settings put global/system`
   throw `SecurityException` — layout testing happens through screenshots and
   `cmd window user-rotation` (landscape), not forced sizes.
+- `svc power stayon true` wakes a sleeping screen (input keyevent is blocked).
 - `run-as io.lwx.silica` works (debug build): read/write the app vault and
   prefs from a script.
 - `adb reverse tcp:<port> tcp:<port>` maps the phone's localhost to the PC's
   hub — the repeatable way to test without depending on Wi-Fi.
+- The phone is unplugged often; `adb devices` empty means physically gone.
 
 ## Definition of done
 
 `./gradlew test` green, `assembleDebug` green, and any behavior change proven
-on the device (install, screenshot, and the sync scenario exercised against a
-real `silica-lan-sync` hub) before it is called done.
+on the device (install, screenshot, and the relevant scenario exercised) before
+it is called done.

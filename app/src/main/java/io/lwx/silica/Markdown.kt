@@ -1,107 +1,113 @@
 package io.lwx.silica
 
-data class MarkdownDoc(val html: String, val frontmatter: List<Pair<String, String>>)
+enum class BlockKind { HEADING, PARAGRAPH, CODE, QUOTE, BULLET, NUMBERED, TASK, HR }
+enum class InlineKind { BOLD, ITALIC, STRIKE, CODE, WIKILINK, LINK, IMAGE }
+
+data class Inline(val start: Int, val end: Int, val kind: InlineKind, val target: String = "")
+data class Block(
+    val kind: BlockKind,
+    val text: String,
+    val level: Int = 0,
+    val checked: Boolean = false,
+    val inlines: List<Inline> = emptyList(),
+)
+data class ParsedDoc(val frontmatter: List<Pair<String, String>>, val blocks: List<Block>)
 
 /**
- * Minimal Obsidian-flavoured Markdown to HTML for the reading view. One
- * converter feeds the reading view, wikilink extraction and backlinks, the
- * same way silica-markdown feeds Silica's desktop views.
+ * Obsidian-flavoured Markdown parser shared by the reading view, the live
+ * preview highlighter, link extraction and backlinks. Pure Kotlin, JVM-tested.
  *
- * Supported: frontmatter (stripped into key/value pills), headings, bold,
- * italic, strikethrough, inline code, fenced code, blockquotes, lists and
- * task lists, horizontal rules, wikilinks, markdown links, images (as text).
+ * Block structure follows Obsidian's renderer; inline markers are stripped
+ * into Inline spans so the reader renders styled text directly and the
+ * highlighter can dim/hide the same markers on non-active lines.
  */
 object Markdown {
-    private val wikilinkRe = Regex("\\[\\[([^\\[\\]\\n]+?)\\]\\]")
-    private val mdLinkRe = Regex("\\[([^\\[\\]\\n]+?)\\]\\(([^)\\s]+)\\)")
-    private val headingRe = Regex("^#{1,6}\\s+.*")
-    private val ulRe = Regex("^\\s*[-*+]\\s+.*")
-    private val olRe = Regex("^\\s*\\d+[.)]\\s+.*")
+    private val headingRe = Regex("^(#{1,6})\\s+(.*)$")
+    private val hrRe = Regex("^([-*_])\\1{2,}\\s*$")
+    private val bulletRe = Regex("^(\\s*)[-*+]\\s+(.*)$")
     private val taskRe = Regex("^\\[([ xX])\\]\\s+(.*)$")
+    private val numberedRe = Regex("^(\\s*)\\d+[.)]\\s+(.*)$")
+    private val quoteRe = Regex("^>\\s?(.*)$")
 
-    fun linkTargets(md: String): List<String> {
-        val body = splitFrontmatter(md.replace("\r\n", "\n")).second
-        val out = ArrayList<String>()
-        for (m in wikilinkRe.findAll(body)) {
-            val target = m.groupValues[1].substringBefore('|').substringBefore('#').trim()
-            if (target.isNotEmpty()) out.add(target)
-        }
-        for (m in mdLinkRe.findAll(body)) {
-            val url = m.groupValues[2].substringBefore('#')
-            if (url.endsWith(".md")) out.add(url)
-        }
-        return out
-    }
-
-    fun toHtml(md: String): MarkdownDoc {
-        val (fm, body) = splitFrontmatter(md.replace("\r\n", "\n"))
+    fun parse(md: String): ParsedDoc {
+        val norm = md.replace("\r\n", "\n")
+        val (fm, body) = splitFrontmatter(norm)
         val lines = body.split("\n")
-        val sb = StringBuilder()
+        val blocks = ArrayList<Block>()
         val para = StringBuilder()
         val code = StringBuilder()
         var inCode = false
-        var i = 0
 
         fun flushPara() {
             if (para.isNotEmpty()) {
-                sb.append("<p>").append(inline(para.toString().trim())).append("</p>")
+                blocks.add(paragraph(para.toString().trim()))
                 para.setLength(0)
             }
         }
-        fun flushCode() {
-            sb.append("<pre>").append(escape(code.toString().trimEnd('\n'))).append("</pre>")
-            code.setLength(0)
-            inCode = false
-        }
 
+        var i = 0
         while (i < lines.size) {
             val line = lines[i]
             val trimmed = line.trim()
             if (inCode) {
-                if (trimmed.startsWith("```")) flushCode() else code.append(line).append('\n')
+                if (trimmed.startsWith("```")) {
+                    blocks.add(Block(BlockKind.CODE, code.toString().trimEnd('\n')))
+                    code.setLength(0)
+                    inCode = false
+                } else {
+                    code.append(line).append('\n')
+                }
                 i++
                 continue
             }
+            val h = headingRe.matchEntire(trimmed)
             when {
                 trimmed.startsWith("```") -> {
                     flushPara()
                     inCode = true
                 }
                 trimmed.isEmpty() -> flushPara()
-                trimmed == "---" || trimmed == "***" || trimmed == "___" -> {
+                hrRe.matches(trimmed) -> {
                     flushPara()
-                    sb.append("<hr/>")
+                    blocks.add(Block(BlockKind.HR, ""))
                 }
-                headingRe.matches(trimmed) -> {
+                h != null -> {
                     flushPara()
-                    val level = trimmed.takeWhile { it == '#' }.length
-                    sb.append("<h$level>").append(inline(trimmed.drop(level).trim())).append("</h$level>")
+                    val lvl = h.groupValues[1].length
+                    val (text, inl) = inlineParse(h.groupValues[2].trim())
+                    blocks.add(Block(BlockKind.HEADING, text, level = lvl, inlines = inl))
                 }
-                trimmed.startsWith(">") -> {
+                quoteRe.matches(trimmed) -> {
                     flushPara()
-                    sb.append("<blockquote>").append(inline(trimmed.removePrefix(">").trim())).append("</blockquote>")
+                    val rest = quoteRe.matchEntire(trimmed)!!.groupValues[1]
+                    val (text, inl) = inlineParse(rest.trim())
+                    blocks.add(Block(BlockKind.QUOTE, text, inlines = inl))
                 }
-                ulRe.matches(line) -> {
+                bulletRe.matches(line) -> {
                     flushPara()
-                    sb.append("<ul>")
-                    while (i < lines.size && ulRe.matches(lines[i])) {
-                        val item = lines[i].trim().replaceFirst(Regex("^[-*+]\\s+"), "")
-                        sb.append("<li>").append(listItem(item)).append("</li>")
-                        i++
+                    val m = bulletRe.matchEntire(line)!!
+                    val depth = m.groupValues[1].length / 2
+                    val item = m.groupValues[2]
+                    val t = taskRe.matchEntire(item)
+                    if (t != null) {
+                        val (text, inl) = inlineParse(t.groupValues[2])
+                        blocks.add(
+                            Block(
+                                BlockKind.TASK, text, level = depth,
+                                checked = t.groupValues[1].lowercase() == "x", inlines = inl,
+                            ),
+                        )
+                    } else {
+                        val (text, inl) = inlineParse(item)
+                        blocks.add(Block(BlockKind.BULLET, text, level = depth, inlines = inl))
                     }
-                    sb.append("</ul>")
-                    continue
                 }
-                olRe.matches(line) -> {
+                numberedRe.matches(line) -> {
                     flushPara()
-                    sb.append("<ol>")
-                    while (i < lines.size && olRe.matches(lines[i])) {
-                        val item = lines[i].trim().replaceFirst(Regex("^\\d+[.)]\\s+"), "")
-                        sb.append("<li>").append(listItem(item)).append("</li>")
-                        i++
-                    }
-                    sb.append("</ol>")
-                    continue
+                    val m = numberedRe.matchEntire(line)!!
+                    val depth = m.groupValues[1].length / 2
+                    val (text, inl) = inlineParse(m.groupValues[2])
+                    blocks.add(Block(BlockKind.NUMBERED, text, level = depth, inlines = inl))
                 }
                 else -> {
                     if (para.isNotEmpty()) para.append(' ')
@@ -111,8 +117,44 @@ object Markdown {
             i++
         }
         flushPara()
-        if (inCode) flushCode()
-        return MarkdownDoc(sb.toString(), fm)
+        if (inCode) blocks.add(Block(BlockKind.CODE, code.toString().trimEnd('\n')))
+        return ParsedDoc(fm, blocks)
+    }
+
+    private fun paragraph(raw: String): Block {
+        val (text, inl) = inlineParse(raw)
+        return Block(BlockKind.PARAGRAPH, text, inlines = inl)
+    }
+
+    fun linkTargets(md: String): List<String> {
+        val out = ArrayList<String>()
+        for (b in parse(md).blocks) {
+            for (inl in b.inlines) {
+                when (inl.kind) {
+                    InlineKind.WIKILINK -> if (inl.target.isNotEmpty()) out.add(inl.target)
+                    InlineKind.LINK -> {
+                        val t = inl.target.substringBefore('#')
+                        if (t.endsWith(".md")) out.add(t.substringAfterLast('/'))
+                    }
+                    else -> {}
+                }
+            }
+        }
+        return out
+    }
+
+    /** Plain text (markers stripped) — used for word count and previews. */
+    fun plainText(md: String): String {
+        val doc = parse(md)
+        val sb = StringBuilder()
+        for (b in doc.blocks) {
+            if (b.kind == BlockKind.HR) continue
+            if (b.text.isNotEmpty()) {
+                if (sb.isNotEmpty()) sb.append('\n')
+                sb.append(b.text)
+            }
+        }
+        return sb.toString()
     }
 
     private fun splitFrontmatter(norm: String): Pair<List<Pair<String, String>>, String> {
@@ -133,59 +175,103 @@ object Markdown {
         return pairs to after
     }
 
-    private fun listItem(item: String): String {
-        val m = taskRe.matchEntire(item) ?: return inline(item)
-        val box = if (m.groupValues[1].lowercase() == "x") "☑ " else "☐ "
-        return box + inline(m.groupValues[2])
-    }
-
-    private fun inline(text: String): String {
+    /** Strips inline markers and reports where each span landed in the stripped text. */
+    private fun inlineParse(raw: String): Pair<String, List<Inline>> {
         val out = StringBuilder()
-        val codeRe = Regex("`([^`\\n]+)`")
-        var last = 0
-        for (m in codeRe.findAll(text)) {
-            out.append(inlineText(text.substring(last, m.range.first)))
-            out.append("<tt>").append(escape(m.groupValues[1])).append("</tt>")
-            last = m.range.last + 1
-        }
-        out.append(inlineText(text.substring(last)))
-        return out.toString()
+        val spans = ArrayList<Inline>()
+        parseInto(raw, 0, raw.length, out, spans)
+        return out.toString() to spans
     }
 
-    private fun inlineText(raw: String): String {
-        var t = escape(raw)
-        t = wikilinkRe.replace(t) { m ->
-            val inside = m.groupValues[1]
-            val target = inside.substringBefore('|').substringBefore('#').trim()
-            val shown = if (inside.contains('|')) inside.substringAfter('|').trim() else inside.substringBefore('#').trim()
-            "<a href=\"silica-note:${escapeAttr(target)}\">${shown.ifEmpty { target }}</a>"
-        }
-        t = Regex("!\\[([^\\[\\]\\n]*?)\\]\\(([^)\\s]+)\\)").replace(t) { m ->
-            val alt = m.groupValues[1].ifEmpty { m.groupValues[2].substringAfterLast('/') }
-            "[image: $alt]"
-        }
-        t = mdLinkRe.replace(t) { m ->
-            val label = m.groupValues[1]
-            val url = m.groupValues[2]
-            if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("mailto:")) {
-                "<a href=\"${escapeAttr(url)}\">$label</a>"
-            } else {
-                val target = url.substringBefore('#').removeSuffix(".md")
-                "<a href=\"silica-note:${escapeAttr(target)}\">$label</a>"
+    private fun parseInto(raw: String, from: Int, to: Int, out: StringBuilder, spans: MutableList<Inline>) {
+        var i = from
+        while (i < to) {
+            if (raw.startsWith("[[", i)) {
+                val close = raw.indexOf("]]", i + 2)
+                if (close in (i + 2) until to) {
+                    val inside = raw.substring(i + 2, close)
+                    val target = inside.substringBefore('|').substringBefore('#').trim()
+                    val alias = if (inside.contains('|')) inside.substringAfter('|').trim() else inside.substringBefore('#').trim()
+                    val start = out.length
+                    out.append(alias.ifEmpty { target })
+                    spans.add(Inline(start, out.length, InlineKind.WIKILINK, target))
+                    i = close + 2
+                    continue
+                }
             }
+            if (raw.startsWith("![", i)) {
+                val close = raw.indexOf("](", i + 2)
+                if (close in (i + 2) until to) {
+                    val paren = raw.indexOf(')', close + 2)
+                    if (paren in (close + 2) until to) {
+                        val alt = raw.substring(i + 2, close)
+                        val src = raw.substring(close + 2, paren)
+                        val start = out.length
+                        out.append("[image: ${alt.ifEmpty { src.substringAfterLast('/') }}]")
+                        spans.add(Inline(start, out.length, InlineKind.IMAGE, src))
+                        i = paren + 1
+                        continue
+                    }
+                }
+            }
+            if (raw.startsWith("[", i)) {
+                val close = raw.indexOf("](", i + 1)
+                if (close in (i + 1) until to) {
+                    val paren = raw.indexOf(')', close + 2)
+                    if (paren in (close + 2) until to) {
+                        val url = raw.substring(close + 2, paren)
+                        val start = out.length
+                        parseInto(raw, i + 1, close, out, spans)
+                        spans.add(Inline(start, out.length, InlineKind.LINK, url))
+                        i = paren + 1
+                        continue
+                    }
+                }
+            }
+            if (raw.startsWith("**", i) || raw.startsWith("__", i)) {
+                val marker = raw.substring(i, i + 2)
+                val close = raw.indexOf(marker, i + 2)
+                if (close in (i + 2) until to && close > i + 2) {
+                    val start = out.length
+                    parseInto(raw, i + 2, close, out, spans)
+                    spans.add(Inline(start, out.length, InlineKind.BOLD))
+                    i = close + 2
+                    continue
+                }
+            }
+            if (raw.startsWith("~~", i)) {
+                val close = raw.indexOf("~~", i + 2)
+                if (close in (i + 2) until to && close > i + 2) {
+                    val start = out.length
+                    parseInto(raw, i + 2, close, out, spans)
+                    spans.add(Inline(start, out.length, InlineKind.STRIKE))
+                    i = close + 2
+                    continue
+                }
+            }
+            if (raw.startsWith("*", i) || raw.startsWith("_", i)) {
+                val marker = raw[i]
+                val close = raw.indexOf(marker, i + 1)
+                if (close in (i + 1) until to && close > i + 1 && !raw.startsWith("$marker$marker", i) && raw.getOrNull(close + 1) != marker) {
+                    val start = out.length
+                    parseInto(raw, i + 1, close, out, spans)
+                    spans.add(Inline(start, out.length, InlineKind.ITALIC))
+                    i = close + 1
+                    continue
+                }
+            }
+            if (raw[i] == '`') {
+                val close = raw.indexOf('`', i + 1)
+                if (close in (i + 1) until to && close > i + 1) {
+                    val start = out.length
+                    out.append(raw, i + 1, close)
+                    spans.add(Inline(start, out.length, InlineKind.CODE))
+                    i = close + 1
+                    continue
+                }
+            }
+            out.append(raw[i])
+            i++
         }
-        t = Regex("\\*\\*([^*\\n]+?)\\*\\*").replace(t, "<b>$1</b>")
-        t = Regex("__([^_\\n]+?)__").replace(t, "<b>$1</b>")
-        t = Regex("~~([^~\\n]+?)~~").replace(t, "<s>$1</s>")
-        t = Regex("(?<!\\*)\\*([^*\\n]+?)\\*(?!\\*)").replace(t, "<i>$1</i>")
-        t = Regex("(?<!_)_([^_\\n]+?)_(?!_)").replace(t, "<i>$1</i>")
-        return t
     }
-
-    private fun escape(s: String): String = s
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-
-    private fun escapeAttr(s: String): String = s.replace("\"", "&quot;")
 }

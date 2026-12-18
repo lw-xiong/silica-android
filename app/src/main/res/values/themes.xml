@@ -8,11 +8,12 @@
         <item name="android:colorPrimaryDark">@color/bg</item>
         <item name="android:textColorPrimary">@color/fg</item>
         <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:textColorHint">@color/hint</item>
+        <item name="android:textColorHint">@color/faint</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:colorControlNormal">@color/muted</item>
         <item name="android:colorControlActivated">@color/red</item>
-        <item name="android:colorControlHighlight">@color/surface_pressed</item>
+        <item name="android:colorControlHighlight">@color/surface_alt</item>
+        <item name="android:textColorHighlight">@color/red_soft</item>
     </style>
 </resources>

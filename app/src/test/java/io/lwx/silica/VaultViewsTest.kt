@@ -12,31 +12,50 @@ import java.io.File
 import kotlin.math.abs
 
 class MarkdownTest {
+    private fun inlineOf(block: Block, kind: InlineKind): Inline? = block.inlines.firstOrNull { it.kind == kind }
+
     @Test
-    fun rendersHeadingsBoldAndWikilinks() {
-        val doc = Markdown.toHtml("# Title\n\nSome **bold** and *italic* and `code` with [[Daily|today]].\n")
-        assertTrue(doc.html.contains("<h1>Title</h1>"))
-        assertTrue(doc.html.contains("<b>bold</b>"))
-        assertTrue(doc.html.contains("<i>italic</i>"))
-        assertTrue(doc.html.contains("<tt>code</tt>"))
-        assertTrue(doc.html.contains("href=\"silica-note:Daily\""))
-        assertTrue(doc.html.contains(">today</a>"))
+    fun parsesHeadingAndInlineFormatting() {
+        val doc = Markdown.parse("# Title\n\nSome **bold** and *italic* and `code` with [[Daily|today]].\n")
+        val h = doc.blocks[0]
+        assertEquals(BlockKind.HEADING, h.kind)
+        assertEquals(1, h.level)
+        assertEquals("Title", h.text)
+        val p = doc.blocks[1]
+        assertEquals(BlockKind.PARAGRAPH, p.kind)
+        assertEquals("Some bold and italic and code with today.", p.text)
+        val bold = inlineOf(p, InlineKind.BOLD)!!
+        assertEquals("bold", p.text.substring(bold.start, bold.end))
+        val italic = inlineOf(p, InlineKind.ITALIC)!!
+        assertEquals("italic", p.text.substring(italic.start, italic.end))
+        val code = inlineOf(p, InlineKind.CODE)!!
+        assertEquals("code", p.text.substring(code.start, code.end))
+        val wiki = inlineOf(p, InlineKind.WIKILINK)!!
+        assertEquals("Daily", wiki.target)
+        assertEquals("today", p.text.substring(wiki.start, wiki.end))
     }
 
     @Test
-    fun frontmatterBecomesPillsAndStripsFromBody() {
-        val doc = Markdown.toHtml("---\ntitle: Hello\ntags: [a, b]\n---\n# Body\n")
+    fun frontmatterBecomesPairsAndStripsFromBlocks() {
+        val doc = Markdown.parse("---\ntitle: Hello\ntags: [a, b]\n---\n# Body\n")
         assertEquals(listOf("title" to "Hello", "tags" to "[a, b]"), doc.frontmatter)
-        assertFalse(doc.html.contains("title: Hello"))
-        assertTrue(doc.html.contains("<h1>Body</h1>"))
+        assertEquals(1, doc.blocks.size)
+        assertEquals("Body", doc.blocks[0].text)
     }
 
     @Test
-    fun codeBlocksAndTaskLists() {
-        val doc = Markdown.toHtml("```\nlet x = 1 < 2\n```\n\n- [ ] todo\n- [x] done\n")
-        assertTrue(doc.html.contains("<pre>let x = 1 &lt; 2</pre>"))
-        assertTrue(doc.html.contains("☐ todo"))
-        assertTrue(doc.html.contains("☑ done"))
+    fun parsesCodeBlocksTasksListsAndQuotes() {
+        val md = "```\nlet x = 1 < 2\n```\n\n- [ ] todo\n- [x] done\n- plain\n1. first\n> quoted\n---\n"
+        val doc = Markdown.parse(md)
+        val kinds = doc.blocks.map { it.kind }
+        assertEquals(
+            listOf(BlockKind.CODE, BlockKind.TASK, BlockKind.TASK, BlockKind.BULLET, BlockKind.NUMBERED, BlockKind.QUOTE, BlockKind.HR),
+            kinds,
+        )
+        assertEquals("let x = 1 < 2", doc.blocks[0].text)
+        assertFalse(doc.blocks[1].checked)
+        assertTrue(doc.blocks[2].checked)
+        assertEquals("quoted", doc.blocks[5].text)
     }
 
     @Test
@@ -46,10 +65,58 @@ class MarkdownTest {
     }
 
     @Test
-    fun escapesHtmlInText() {
-        val doc = Markdown.toHtml("<script>alert(1)</script>\n")
-        assertFalse(doc.html.contains("<script>"))
-        assertTrue(doc.html.contains("&lt;script&gt;"))
+    fun plainTextStripsMarkers() {
+        val plain = Markdown.plainText("# Hi\n\n**bold** [[Note|alias]] `code`\n")
+        assertEquals("Hi\nbold alias code", plain)
+    }
+}
+
+class SyntaxTest {
+    private fun spans(md: String, cursor: Int = -1) = Syntax.spans(md, cursor)
+    private fun find(list: List<SynSpan>, kind: SynKind) = list.filter { it.kind == kind }
+
+    @Test
+    fun headingHasHiddenMarkerAndSizedContent() {
+        val s = spans("# Title")
+        val markers = find(s, SynKind.MARKER)
+        assertEquals(1, markers.size)
+        assertTrue(markers[0].hide)
+        assertEquals(0, markers[0].start)
+        assertEquals(2, markers[0].end)
+        val h = find(s, SynKind.HEADING).single()
+        assertEquals(1, h.level)
+        assertEquals("# Title".substring(2, 7), "# Title".substring(h.start, h.end))
+    }
+
+    @Test
+    fun boldItalicCodeAndWikilinkMarkersAreHideable() {
+        val text = "a **b** *i* `c` [[Note|alias]]"
+        val s = spans(text)
+        assertTrue(find(s, SynKind.BOLD).isNotEmpty())
+        assertTrue(find(s, SynKind.ITALIC).isNotEmpty())
+        assertTrue(find(s, SynKind.CODE).isNotEmpty())
+        val w = find(s, SynKind.WIKILINK).single()
+        assertEquals("alias", text.substring(w.start, w.end))
+        assertTrue(find(s, SynKind.MARKER).all { it.hide })
+        // The alias is visible; brackets/target are markers.
+        assertEquals("[[Note|", text.substring(0, 7).let { text.substring(w.start - 7, w.start) })
+    }
+
+    @Test
+    fun listAndTaskMarkersStayVisible() {
+        val s = spans("- item\n- [x] done\n1. one")
+        val markers = find(s, SynKind.MARKER)
+        assertEquals(4, markers.size)
+        assertTrue(markers.all { !it.hide })
+    }
+
+    @Test
+    fun fenceFrontmatterAndHr() {
+        val text = "---\nkey: v\n---\n```\ncode\n```\n---\n"
+        val s = spans(text)
+        assertEquals(3, find(s, SynKind.FRONTMATTER).size)
+        assertEquals(3, find(s, SynKind.FENCE).size)
+        assertEquals(1, find(s, SynKind.HR).size)
     }
 }
 
@@ -74,13 +141,31 @@ class NoteStoreTest {
     }
 
     @Test
-    fun createMakesUniqueSanitizedName() {
+    fun buildTreePutsFoldersFirstAndCollapses() {
+        val notes = listOf(Note("Notes/A.md", "A"), Note("Root.md", "Root"), Note("Notes/Sub/B.md", "B"))
+        val full = NoteStore.buildTree(notes, emptySet())
+        assertEquals(
+            listOf("Notes", "Sub", "B", "A", "Root"),
+            full.map { it.name },
+        )
+        assertEquals(listOf(0, 1, 2, 1, 0), full.map { it.depth })
+        val collapsed = NoteStore.buildTree(notes, setOf("Notes"))
+        assertEquals(listOf("Notes", "Root"), collapsed.map { it.name })
+    }
+
+    @Test
+    fun createAndRenameMakeUniqueSanitizedNames() {
         val v = vault()
         assertEquals("My note.md", NoteStore.create(v, "My note"))
         assertEquals("My note 2.md", NoteStore.create(v, "My note"))
         assertEquals("a-b.md", NoteStore.create(v, "a/b"))
         assertEquals("Untitled.md", NoteStore.create(v, "   "))
         assertEquals("# My note\n\n", File(v, "My note.md").readText())
+        File(v, "Notes").mkdirs()
+        File(v, "Notes/Daily.md").writeText("x")
+        assertEquals("Notes/Renamed.md", NoteStore.rename(v, "Notes/Daily.md", "Renamed"))
+        assertEquals("x", File(v, "Notes/Renamed.md").readText())
+        assertFalse(File(v, "Notes/Daily.md").exists())
     }
 
     @Test
@@ -96,15 +181,40 @@ class NoteStoreTest {
     }
 
     @Test
-    fun backlinksFindsIncomingLinks() {
+    fun backlinksCarryContextLine() {
         val v = vault()
-        File(v, "A.md").writeText("links to [[B]] and [[Missing]]")
+        File(v, "A.md").writeText("first line\nlinks to [[B]] here")
         File(v, "B.md").writeText("no links")
         File(v, "C.md").writeText("links to [b](B.md)")
         val notes = NoteStore.listNotes(v)
         val b = notes.first { it.path == "B.md" }
-        val back = NoteStore.backlinks(v, notes, b)
-        assertEquals(listOf("A.md", "C.md"), back.map { it.path })
+        val back = NoteStore.backlinksWithContext(v, notes, b)
+        assertEquals(listOf("A.md", "C.md"), back.map { it.note.path })
+        assertEquals("links to [[B]] here", back[0].line)
+    }
+
+    @Test
+    fun searchFindsLinesWithMatchOffsets() {
+        val v = vault()
+        File(v, "A.md").writeText("alpha\nBeta and beta again\n")
+        File(v, "B.md").writeText("nothing")
+        val notes = NoteStore.listNotes(v)
+        val hits = NoteStore.search(v, notes, "BETA")
+        assertEquals(1, hits.size)
+        assertEquals("A.md", hits[0].note.path)
+        assertEquals(1, hits[0].lineNo)
+        assertEquals("Beta", hits[0].line.substring(hits[0].matchStart, hits[0].matchEnd))
+    }
+
+    @Test
+    fun fuzzySearchPrefersPrefixAndSubsequence() {
+        val notes = listOf(Note("Daily.md", "Daily"), Note("Daily notes.md", "Daily notes"), Note("Other.md", "Other"), Note("Dali.md", "Dali"))
+        val hits = NoteStore.fuzzySearch(notes, "dai")
+        assertEquals("Daily.md", hits.first().path)
+        assertTrue(hits.any { it.path == "Daily notes.md" })
+        assertFalse(hits.any { it.path == "Other.md" })
+        assertEquals(0, NoteStore.wordCount("  "))
+        assertEquals(3, NoteStore.wordCount("one two three"))
     }
 }
 
@@ -134,14 +244,10 @@ class GraphTest {
         )
         val g = GraphData.build(v)
         assertEquals(4, g.nodes.size)
-        val byPath = g.nodes.associateBy { it.path }
-        // A<->B (deduped), A->C(notes/C via basename? C resolves to first title "C" = C.md)...
         val idxA = g.nodes.indexOfFirst { it.path == "A.md" }
         val idxB = g.nodes.indexOfFirst { it.path == "B.md" }
         assertTrue(g.edges.any { (it.a == idxA && it.b == idxB) || (it.a == idxB && it.b == idxA) })
         assertTrue(g.nodes.all { it.degree >= 0 })
-        assertTrue(byPath.containsKey("A.md"))
-        // No self edges.
         assertTrue(g.edges.none { it.a == it.b })
     }
 
@@ -158,7 +264,6 @@ class GraphTest {
         val b = l1.bounds()
         assertTrue(b[2] - b[0] > 1f)
         assertTrue(b[3] - b[1] > 1f)
-        // Linked pair ends closer than link distance after settling (attraction works).
         val d01 = kotlin.math.hypot(l1.x[1] - l1.x[0], l1.y[1] - l1.y[0])
         assertTrue(d01 < 400f)
     }

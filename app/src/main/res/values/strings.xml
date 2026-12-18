@@ -3,6 +3,7 @@
     <string name="app_name">Silica</string>
     <string name="subtitle">LAN Direct sync for your vault</string>
 
+    <!-- Sync -->
     <string name="kicker_connection">CONNECTION</string>
     <string name="status_not_connected">Not connected</string>
     <string name="label_host">Hub address</string>
@@ -12,7 +13,6 @@
     <string name="label_code">Pairing code</string>
     <string name="hint_code">6 digits</string>
     <string name="action_connect">Connect</string>
-
     <string name="kicker_sync">SYNC</string>
     <string name="sync_idle">Connect to your desktop hub, then sync.</string>
     <string name="never_synced">Never synced</string>
@@ -26,17 +26,14 @@
     <string name="status_synced_conflict">Synced — conflict copies kept on this phone</string>
     <string name="status_synced_errors">Synced with errors — see activity</string>
     <string name="status_state_reset">Sync state reset. Next sync compares from scratch.</string>
-
     <string name="kicker_activity">ACTIVITY</string>
     <string name="activity_empty">No activity yet.</string>
-
     <string name="footer_hint">On the desktop, start the hub:\nsilica &lt;vault&gt; --lan-sync</string>
     <string name="action_reset">Reset sync state</string>
     <string name="reset_title">Reset sync state?</string>
     <string name="reset_message">Next sync re-compares every file from scratch. Conflicting files become conflict copies; nothing is deleted.</string>
     <string name="reset_positive">Reset</string>
     <string name="reset_negative">Cancel</string>
-
     <string name="err_host">Enter the hub address shown on the desktop.</string>
     <string name="err_port">Port must be between 1 and 65535.</string>
     <string name="err_code">Enter the pairing code shown on the desktop.</string>
@@ -44,6 +41,7 @@
     <string name="err_connect">Could not connect — check the address and that the hub is running.</string>
     <string name="err_timeout">Timed out — is the desktop hub running?</string>
 
+    <!-- Workspace -->
     <string name="vault_local">local vault</string>
     <string name="vault_fmt">vault · %1$s</string>
     <string name="tab_notes">Notes</string>
@@ -51,28 +49,70 @@
     <string name="tab_sync">Sync</string>
     <string name="search_hint">Search notes</string>
     <string name="action_new_note">+ New</string>
-    <string name="notes_empty">No notes yet. Connect on Sync and tap Sync now.</string>
+    <string name="notes_empty">No notes yet. Open Sync and tap Sync now.</string>
     <string name="no_matches">No notes match that search.</string>
     <string name="new_note_title">New note</string>
     <string name="new_note_hint">Note name</string>
     <string name="create_positive">Create</string>
     <string name="graph_loading">Laying out graph…</string>
     <string name="graph_empty">No notes yet — sync to pull your vault.</string>
-    <string name="graph_hint_fmt">%1$d notes · %2$d links · tap a node, drag to pan, pinch to zoom</string>
+    <string name="graph_hint_fmt">%1$d notes · %2$d links · tap a node to open</string>
     <string name="back">‹ Back</string>
     <string name="edit">Edit</string>
     <string name="save">Save</string>
     <string name="save_ok">Saved</string>
-    <string name="linked_from">LINKED FROM</string>
+    <string name="linked_from">Linked mentions</string>
     <string name="no_backlinks">No backlinks yet.</string>
     <string name="not_found">Note not found: %1$s</string>
     <string name="delete_title">Delete note?</string>
     <string name="delete_message">Delete "%1$s" from this phone? The next sync removes it from the desktop too.</string>
     <string name="delete_positive">Delete</string>
     <string name="deleted_toast">Deleted — sync to apply on desktop</string>
-    <string name="editor_title_fmt">Editing %1$s</string>
+    <string name="rename_title">Rename note</string>
+    <string name="rename_positive">Rename</string>
+
+    <!-- New workspace UI -->
+    <string name="drawer_new_note">New note</string>
+    <string name="drawer_files">Files</string>
+    <string name="drawer_views">Views</string>
+    <string name="drawer_graph">Graph view</string>
+    <string name="drawer_search">Search</string>
+    <string name="drawer_sync">Sync &amp; hub</string>
+    <string name="drawer_palette">Command palette</string>
+    <string name="quick_switcher_hint">Find or create a note…</string>
+    <string name="quick_switcher_create_fmt">Create new note: "%1$s"</string>
+    <string name="quick_switcher_empty">No matching notes.</string>
+    <string name="tab_switcher_title">Tabs</string>
+    <string name="tab_switcher_new">+ New tab</string>
+    <string name="palette_hint">Type a command…</string>
+    <string name="cmd_new_note">Create new note</string>
+    <string name="cmd_quick_switcher">Open quick switcher</string>
+    <string name="cmd_graph">Open graph view</string>
+    <string name="cmd_search">Open search</string>
+    <string name="cmd_sync">Open sync &amp; hub</string>
+    <string name="cmd_toggle_mode">Toggle reading / editing view</string>
+    <string name="cmd_sync_now">Sync now</string>
+    <string name="cmd_close_tab">Close current tab</string>
+    <string name="cmd_rename">Rename current note</string>
+    <string name="cmd_delete">Delete current note</string>
+    <string name="search_pane_hint">Search in vault…</string>
+    <string name="search_pane_empty">Type to search every note.</string>
+    <string name="search_pane_no_results">No matches for "%1$s".</string>
+    <string name="search_pane_results_fmt">%1$d matches in %2$d files</string>
+    <string name="empty_workspace">Open a note from the sidebar, or create a new one.</string>
+    <string name="toggle_to_reading">Reading view</string>
+    <string name="toggle_to_editing">Editing view</string>
+    <string name="words_fmt">%1$d words</string>
+    <string name="linked_mentions_fmt">Linked mentions (%1$d)</string>
     <string name="tb_wikilink">[[ ]]</string>
-    <string name="tb_bold">** **</string>
+    <string name="tb_bold">B</string>
+    <string name="tb_italic">I</string>
+    <string name="tb_strike">S</string>
     <string name="tb_heading">#</string>
     <string name="tb_code">` `</string>
+    <string name="tb_bullet">•</string>
+    <string name="tb_task">☑</string>
+    <string name="tb_quote">❝</string>
+    <string name="tb_link">[]()</string>
+    <string name="editor_title_fmt">Editing %1$s</string>
 </resources>

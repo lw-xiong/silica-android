@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0A0A0A</color>
-    <color name="bg_input">#0D0D0D</color>
-    <color name="surface">#141414</color>
-    <color name="surface_pressed">#1F1F1F</color>
-    <color name="border">#262626</color>
-    <color name="border_strong">#3A3A3A</color>
-    <color name="fg">#FFFFFF</color>
-    <color name="muted">#A3A3A3</color>
-    <color name="hint">#6B6B6B</color>
+    <!-- Obsidian dark theme tokens (color-base-00..100), Silica red accent. -->
+    <color name="bg">#1C1C1C</color>
+    <color name="bg_alt">#212121</color>
+    <color name="surface">#282828</color>
+    <color name="surface_alt">#2E2E2E</color>
+    <color name="surface_pressed">#333333</color>
+    <color name="border">#333333</color>
+    <color name="border_strong">#3F3F3F</color>
+    <color name="fg">#DADADA</color>
+    <color name="muted">#B3B3B3</color>
+    <color name="faint">#666666</color>
+    <color name="hint">#666666</color>
     <color name="red">#D92D20</color>
     <color name="red_pressed">#B42318</color>
-    <color name="red_dim">#7A1E16</color>
+    <color name="red_dim">#5A1713</color>
+    <color name="red_soft">#33D92D20</color>
+    <color name="code_bg">#2E2E2E</color>
+    <color name="overlay">#99000000</color>
 </resources>

@@ -2,33 +2,42 @@
 
 ![CI](https://github.com/lw-xiong/silica-android/actions/workflows/ci.yml/badge.svg)
 
-The Android companion for [Silica](https://github.com/lw-xiong/Silica): browse,
-read, edit, and graph a vault on the phone, and sync it to the desktop over
-**LAN Direct** — token-checked plain HTTP on the local Wi-Fi, no cloud account,
-no Syncthing.
+The Android companion for [Silica](https://github.com/lw-xiong/Silica): a
+native vault client in the shape of Obsidian mobile — tabs, drawer file tree,
+reading view, live-preview editor, link graph, search, quick switcher, command
+palette — syncing to the desktop over **LAN Direct** (token-checked plain HTTP
+on the local Wi-Fi, no cloud account, no Syncthing).
 
 ## What the app does
 
-Three tabs, the same shape as Obsidian mobile's bottom bar and Silica's
-desktop workspace:
-
-- **Notes** — vault browser with search, a `+ New` note button, and the list of
-  `.md` files. Long-press a row to delete it (confirm dialog; the deletion
-  propagates on the next sync, guarded by the base hash). Tap a row to read.
-- **Reader** — Obsidian-flavoured markdown rendered natively: headings, bold,
-  italic, strikethrough, inline code, fenced code, blockquotes, lists, task
-  checkboxes, frontmatter as pills, tappable red `[[wikilinks]]` and
-  `[md](links)`, plus a **Linked from** backlinks list. *Edit* opens the
-  editor.
-- **Editor** — plain markdown source with a small insert toolbar
-  (`[[ ]]`, `** **`, `#`, `` ` ` ``) like Obsidian's mobile toolbar. Saves on
-  *Save*, on back, and on pause; writes are atomic (temp + rename).
-- **Graph** — force-directed link graph drawn with Canvas, mirroring Silica's
-  desktop layout constants (`crates/silica/src/graph/layout.rs`: golden-angle
-  spiral seed, `repel*1500/d²`, `link_distance 250`, alpha annealing). Tap a
-  node to open it, drag to pan, pinch to zoom.
-- **Sync** — connect (address, port, pairing code), *Sync now*, per-file
-  activity, reset sync state.
+- **Tab strip** (top, 40 dp): one tab per open note or view, icon + title + ×,
+  long-press for rename / delete / close; `+` creates a note in a new tab.
+- **Floating pill navbar** (bottom): back, forward, search (quick switcher),
+  `+` (new note), tab switcher with count, menu (drawer) — Obsidian mobile's
+  exact action order.
+- **Drawer**: vault name, New note, file tree (collapsible folders, note rows,
+  long-press to rename/delete), and the views list: Graph view, Search, Sync &
+  hub, Command palette.
+- **Reading view**: Obsidian typography — h1 1.618 em → h6 1 em, 16 sp / 1.5,
+  muted bullets, accent red links, monospace code blocks on `#2E2E2E`,
+  checked tasks struck through, frontmatter pills, **Linked mentions** with
+  context lines, word count. Wikilinks and markdown links are tappable.
+- **Live-preview editor**: markers (`#`, `**`, `*`, `~~`, `` ` ``, `[[ ]]`,
+  `>`) hide on every line except the cursor's line, headings scale, links turn
+  accent, code goes monospace — Obsidian's live preview rule set. Insert
+  toolbar (`[[ ]]`, B, I, S, #, code, bullet, task, quote, link) above the
+  keyboard. Saves on toggle, pause, and before navigation.
+- **Quick switcher** (search icon): fuzzy title match + "Create new note".
+- **Command palette** (from the drawer or the debug hook): new note, quick
+  switcher, graph, search, sync, toggle reading/editing, sync now, close tab,
+  rename, delete.
+- **Search view**: case-insensitive full-text search with highlighted matches
+  and per-file hit counts; tap opens the note in a new tab.
+- **Graph view**: force-directed layout using Silica desktop's constants
+  (`crates/silica/src/graph/layout.rs`); node radius `2.5 + sqrt(degree)*1.2`,
+  muted nodes, accent focus, labels fading by zoom. Tap opens the note.
+- **Sync & hub**: connect (address, port, pairing code), Sync now, activity
+  log, reset sync state.
 
 ## How the repos connect
 
@@ -40,7 +49,7 @@ its gateway and companion repos:
   the app and the hub disagree, the hub is right.
 - This repo is the **APK release source** and holds the client: `HubClient.kt`
   implements the protocol, `SyncEngine.kt` the three-way sync. `AGENTS.md`
-  records the contract; nothing in this repo redefines the wire.
+  records the contract and the Obsidian dissection notes.
 
 ## Quick start
 
@@ -52,8 +61,8 @@ silica /path/to/vault --lan-sync
 ```
 
 The hub prints the LAN address, port and a six-digit pairing code. In the app:
-open **Sync**, enter address + port + pairing code, **Connect**, then
-**Sync now**. The Notes and Graph tabs fill up from the pulled vault.
+open the drawer → **Sync & hub**, enter address + port + pairing code,
+**Connect**, then **Sync now**.
 
 ## Sync model
 
@@ -66,14 +75,11 @@ open **Sync**, enter address + port + pairing code, **Connect**, then
 - The hub's exclusion list (`workspace.json`, `lan-sync.json`,
   `.silica-versions/`, `.trash/`, `.stfolder/`, conflict copies, …) is mirrored
   in `SyncEngine.isExcluded`; excluded paths never move in either direction.
-- The vault lives in the app's private storage; the sync state is one JSON
-  file next to it. "Reset sync state" re-compares everything from scratch and
-  asks first.
 
 ## Build and test
 
 ```sh
-./gradlew test            # JVM tests: sync engine, HTTP client, markdown, graph, note store
+./gradlew test            # JVM tests: sync engine, markdown, syntax, notes, graph
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -81,16 +87,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 JDK 17, Android SDK 34. On a MIUI device, adb install needs Developer options
 → *Install via USB*.
 
-## Design
+## Design notes
 
-Black, red, white — the palette Silica's dark theme reads as, with red spent on
-the active tab, the primary action, kickers and problems only. Native
-framework views (zero runtime dependencies), one Activity per screen (main
-tabs, reader, editor). Everything scrolls or weights, so phone sizes from
-~320 dp up to tablets keep the same structure; touch targets are ≥ 48 dp.
-Obsidian's Android app does the same job with a Capacitor WebView around its
-web app; this one stays native and keeps the wire + markdown + graph logic in
-pure Kotlin, unit-tested on the JVM.
+Obsidian Android (md.obsidian 1.15.1) is a Capacitor WebView around the same
+web app as desktop; its mobile chrome is CSS (`is-mobile`, `.mobile-navbar`,
+`.mobile-toolbar`) and the native layer is only plugins, widgets and Quick
+Settings tiles. This app stays native (zero runtime dependencies) but mirrors
+the tokens and interaction model: Obsidian's dark palette (`#1C1C1C` /
+`#282828` / `#DADADA` / `#B3B3B3`), its 40 dp tab strip, floating pill navbar,
+drawer, live-preview rule (hide markers off the cursor line), quick switcher,
+command palette and graph defaults — with Silica's red `#D92D20` as the accent.
+The full dissection is in `AGENTS.md`.
 
 ## Limitations
 
@@ -98,10 +105,10 @@ pure Kotlin, unit-tested on the JVM.
   Wi-Fi, not on shared networks. TLS and a rotating code are the desktop's
   stated follow-ups.
 - Sync is manual (one tap); there is no background watcher by design.
-- The vault is app-private; there is no import of an existing on-device vault
-  folder yet (it fills from the hub).
-- Markdown rendering covers the common Obsidian constructs; tables, embeds,
-  callouts, math and mermaid are not rendered yet.
+- The vault is app-private; there is no import of an on-device vault folder.
+- Markdown covers headings, emphasis, strike, code, fences, quotes, lists,
+  tasks, hr, wikilinks, links, frontmatter; tables, callouts, embeds, math and
+  mermaid are not rendered yet.
 
 ## License
 

@@ -2,7 +2,6 @@ package io.lwx.silica
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -12,7 +11,11 @@ import android.view.View
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** Force-directed link graph, drawn natively with Canvas. Tap a node to open it. */
+/**
+ * Obsidian/Silica-styled link graph: muted nodes sized 2.5 + sqrt(degree) * 1.2,
+ * links #3F3F3F, focused node in the accent, labels in --text-normal, labels
+ * fading in by zoom for larger graphs (Silica graph/view.rs).
+ */
 class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private var graph: Graph? = null
     private var layout: GraphLayout? = null
@@ -21,25 +24,25 @@ class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, a
 
     private val density = resources.displayMetrics.density
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3A3A3A")
+        color = Palette.BORDER_STRONG
         strokeWidth = 1f * density
         style = Paint.Style.STROKE
     }
     private val nodePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = Palette.MUTED
         style = Paint.Style.FILL
     }
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#D92D20")
+        color = Palette.ACCENT
         style = Paint.Style.FILL
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#A3A3A3")
-        textSize = 10f * density
+        color = Palette.FG
+        textSize = 11f * density
         textAlign = Paint.Align.CENTER
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#A3A3A3")
+        color = Palette.MUTED
         textSize = 13f * density
         textAlign = Paint.Align.CENTER
     }
@@ -109,6 +112,11 @@ class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, a
         fitToView()
     }
 
+    fun hasGraph(): Boolean {
+        val g = graph
+        return g != null && g.nodes.isNotEmpty() && layout != null
+    }
+
     fun setGraph(g: Graph) {
         graph = g
         selected = -1
@@ -143,7 +151,7 @@ class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, a
         centerY = (b[1] + b[3]) / 2f
         val bw = (b[2] - b[0]).coerceAtLeast(1f)
         val bh = (b[3] - b[1]).coerceAtLeast(1f)
-        fit = min(width / bw, height / bh) * 0.78f
+        fit = min(width / bw, height / bh) * 0.76f
         zoom = 1f
         panX = 0f
         panY = 0f
@@ -153,7 +161,13 @@ class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, a
     private fun sx(wx: Float): Float = (wx - centerX) * fit * zoom + width / 2f + panX
     private fun sy(wy: Float): Float = (wy - centerY) * fit * zoom + height / 2f + panY
 
-    private fun nodeRadius(degree: Int): Float = (4.5f + min(degree, 6) * 0.9f) * density
+    /** Silica graph/view.rs: (2.5 + sqrt(degree) * 1.2) scaled to dp. */
+    private fun nodeRadius(degree: Int): Float = (2.5f + sqrt(degree.toFloat()) * 1.2f) * 2.2f * density
+
+    private fun labelThreshold(): Float {
+        val n = (graph?.nodes?.size ?: 0).coerceAtLeast(1)
+        return 0.4f + kotlin.math.ln(n / 300f).coerceAtLeast(0f) * 0.5f
+    }
 
     private fun nodeAt(px: Float, py: Float): Int {
         val l = layout ?: return -1
@@ -187,15 +201,15 @@ class GraphView(context: Context, attrs: AttributeSet? = null) : View(context, a
         for (e in g.edges) {
             canvas.drawLine(sx(l.x[e.a]), sy(l.y[e.a]), sx(l.x[e.b]), sy(l.y[e.b]), edgePaint)
         }
-        val showAllLabels = g.nodes.size <= 70
+        val showLabels = g.nodes.size <= 60 || zoom >= labelThreshold()
         for (i in g.nodes.indices) {
             val n = g.nodes[i]
             val x = sx(l.x[i])
             val y = sy(l.y[i])
-            if (x < -80 || x > width + 80 || y < -80 || y > height + 80) continue
+            if (x < -100 || x > width + 100 || y < -100 || y > height + 100) continue
             val r = nodeRadius(n.degree)
             canvas.drawCircle(x, y, r, if (i == selected) selectedPaint else nodePaint)
-            if (showAllLabels || n.degree > 0 || i == selected) {
+            if (showLabels || i == selected) {
                 val label = if (n.title.length > 18) n.title.take(17) + "…" else n.title
                 canvas.drawText(label, x, y - r - 4f * density, labelPaint)
             }
