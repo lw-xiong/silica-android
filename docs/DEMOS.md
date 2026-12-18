@@ -68,7 +68,7 @@ Command palette, Color scheme.
 
 ## Quick switcher, command palette, search
 
-| | | |
+| Quick switcher | Command palette | Search |
 |---|---|---|
 | ![Quick switcher](img/08-switcher.png) | ![Command palette](img/09-palette.png) | ![Search](img/10-search.png) |
 
@@ -84,7 +84,7 @@ note is saved while a hub is configured.
 
 ![Color scheme picker](img/12-schemes.png)
 
-| | |
+| Moonstone light — reading | Moonstone light — canvas |
 |---|---|
 | ![Light reading](img/13-light-reading.png) | ![Light canvas](img/14-light-canvas.png) |
 

@@ -28,15 +28,37 @@
 
 ## Screens
 
-| Empty & schemes | Reading | Live preview |
-|---|---|---|
-| ![Empty](docs/img/01-empty.png) | ![Reading](docs/img/02-reading.png) | ![Editor](docs/img/03-editing.png) |
-| **Canvas** | **PDF** | **Graph** |
-| ![Canvas](docs/img/04-canvas.png) | ![PDF](docs/img/05-pdf.png) | ![Graph](docs/img/06-graph.png) |
-| **Drawer** | **Quick switcher** | **Command palette** |
-| ![Drawer](docs/img/07-drawer.png) | ![Switcher](docs/img/08-switcher.png) | ![Palette](docs/img/09-palette.png) |
-| **Search** | **Sync & hub** | **Color scheme** |
-| ![Search](docs/img/10-search.png) | ![Sync](docs/img/11-sync.png) | ![Schemes](docs/img/12-schemes.png) |
+<p align="center"><b>Empty workspace</b> &nbsp;·&nbsp; <b>Reading view</b> &nbsp;·&nbsp; <b>Live preview</b></p>
+
+<p align="center">
+  <img src="docs/img/01-empty.png" width="200" alt="Empty workspace with the Silica logo">
+  <img src="docs/img/02-reading.png" width="200" alt="Reading view with tables, callouts and math">
+  <img src="docs/img/03-editing.png" width="200" alt="Live-preview editor">
+</p>
+
+<p align="center"><b>Canvas</b> &nbsp;·&nbsp; <b>PDF</b> &nbsp;·&nbsp; <b>Graph</b></p>
+
+<p align="center">
+  <img src="docs/img/04-canvas.png" width="200" alt="JSON Canvas board">
+  <img src="docs/img/05-pdf.png" width="200" alt="PDF viewer">
+  <img src="docs/img/06-graph.png" width="200" alt="Link graph with live physics">
+</p>
+
+<p align="center"><b>Drawer</b> &nbsp;·&nbsp; <b>Quick switcher</b> &nbsp;·&nbsp; <b>Command palette</b></p>
+
+<p align="center">
+  <img src="docs/img/07-drawer.png" width="200" alt="Files drawer">
+  <img src="docs/img/08-switcher.png" width="200" alt="Quick switcher">
+  <img src="docs/img/09-palette.png" width="200" alt="Command palette">
+</p>
+
+<p align="center"><b>Search</b> &nbsp;·&nbsp; <b>Sync &amp; hub</b> &nbsp;·&nbsp; <b>Color schemes</b></p>
+
+<p align="center">
+  <img src="docs/img/10-search.png" width="200" alt="Full-text search">
+  <img src="docs/img/11-sync.png" width="200" alt="Sync and hub pane">
+  <img src="docs/img/12-schemes.png" width="200" alt="Color scheme picker">
+</p>
 
 More captions and the light-theme captures: [docs/DEMOS.md](docs/DEMOS.md).
 
@@ -157,7 +179,7 @@ Full contract and tested scenarios: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 ## Build and test
 
 ```sh
-./gradlew test            # 37 JVM tests
+./gradlew test            # 40 JVM tests
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
