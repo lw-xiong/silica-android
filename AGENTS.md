@@ -88,6 +88,8 @@ app/src/main/java/io/lwx/silica/
   Markdown.kt       block + inline parser for Obsidian markdown (pure)
   Syntax.kt         live-preview spans over raw text, MARKER hide flags (pure)
   GraphData.kt      link graph + force layout mirroring Silica graph/layout.rs (pure)
+  CanvasDoc.kt      JSON Canvas 1.0 parser + preset colours (pure, JVM-tested)
+  CanvasView.kt     Canvas renderer: cards, edges, pan/zoom/tap (theme-aware)
   Theme.kt          Obsidian dark tokens + heading scale (Palette)
   NoteRenderer.kt   ParsedDoc -> Spanned (reading view typography)
   LiveEditor.kt     LiveEditor EditText + LiveHighlighter + LivePreviewController
@@ -139,6 +141,29 @@ Pass single-line `--es` values — a newline breaks `am` quoting.
   (including `.sync-conflict-` handling). If the hub's list changes, change
   both, and say so in the commit.
 - A sync-semantics change without a new case in `SyncEngineTest` is not done.
+
+## Rich blocks & attachments
+
+- `Markdown.parse` also yields `TABLE` (rows of plain cells), `CALLOUT`
+  (variant + title + body, default title = capitalised variant), `MATH`
+  (`$$ … $$` body) and inline `HIGHLIGHT` (`==x==`), `TAG` (`#tag`), `EMBED`
+  (`![[target]]`). Callout body lines are contiguous `>` lines; the first line
+  is `> [!type] Optional title`.
+- `NoteRenderer` aligns tables with monospace padding (cells clipped at 22
+  chars), draws callouts with a coloured `▎` bar from `calloutColor(variant)`,
+  highlights with `0x55F2C94C`, tags/embeds in the accent, math as monospace
+  on `CODE_BG` in the accent. Math is styled TeX source, not typeset.
+- `NoteStore.isAttachment` covers `pdf` and `canvas` only — they are listed in
+  the drawer and quick switcher via `listDocs` and open in `showPdf` /
+  `showCanvas` (branch in `showRead`), with the edit/read toggle hidden for
+  non-markdown tabs. Images are deliberately not listed (no image viewer yet).
+- PDF pages render with `android.graphics.pdf.PdfRenderer` into bitmaps at
+  screen width on the single-thread executor; close the page and renderer in
+  finally blocks.
+- Canvas: `CanvasDoc.parse` tolerates missing fields (defaults w=250 h=60,
+  edges with empty endpoints dropped). `CanvasView` fits bounds on first
+  layout, pans with onScroll, zooms with ScaleGestureDetector anchored at the
+  focus, double-tap refits, single tap on a `file` node calls `onOpenFile`.
 
 ## Editor / reader rules
 

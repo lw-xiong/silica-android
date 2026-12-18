@@ -2,7 +2,7 @@ package io.lwx.silica
 
 /** Live-preview syntax spans over the raw editor text (markers still present). */
 enum class SynKind {
-    HEADING, BOLD, ITALIC, STRIKE, CODE, WIKILINK, LINK, IMAGE,
+    HEADING, BOLD, ITALIC, STRIKE, CODE, WIKILINK, LINK, IMAGE, HIGHLIGHT, TAG,
     MARKER, QUOTE, BULLET, TASK_CHECKED, TASK_OPEN, FENCE, FRONTMATTER, HR,
 }
 
@@ -40,6 +40,7 @@ object Syntax {
         }
 
         var inFence = false
+        var inMath = false
         for ((li, line) in lines.withIndex()) {
             val lineStart = offset
             val lineEnd = lineStart + line.length
@@ -47,6 +48,15 @@ object Syntax {
 
             if (li <= fmEnd && fmEnd >= 0) {
                 if (line.isNotEmpty()) out.add(SynSpan(lineStart, lineEnd, SynKind.FRONTMATTER))
+                continue
+            }
+            if (line.trim() == "$$") {
+                out.add(SynSpan(lineStart, lineEnd, SynKind.MARKER, hide = true))
+                inMath = !inMath
+                continue
+            }
+            if (inMath) {
+                if (line.isNotEmpty()) out.add(SynSpan(lineStart, lineEnd, SynKind.FENCE))
                 continue
             }
             if (line.trim().startsWith("```")) {
@@ -140,6 +150,27 @@ object Syntax {
                     }
                     add(close, close + 2, SynKind.MARKER)
                     i = close + 2
+                    continue
+                }
+            }
+            if (line.startsWith("==", i)) {
+                val close = line.indexOf("==", i + 2)
+                if (close in (i + 2) until to && close > i + 2) {
+                    add(i, i + 2, SynKind.MARKER)
+                    add(i + 2, close, SynKind.HIGHLIGHT)
+                    add(close, close + 2, SynKind.MARKER)
+                    scanInline(line, i + 2, close, out, base)
+                    i = close + 2
+                    continue
+                }
+            }
+            if (line[i] == '#' && (i == 0 || line[i - 1] == ' ' || line[i - 1] == '\t' || line[i - 1] == '(') &&
+                i + 1 < to && line[i + 1].isLetter()) {
+                var j = i + 1
+                while (j < to && (line[j].isLetterOrDigit() || line[j] == '_' || line[j] == '-' || line[j] == '/')) j++
+                if (j > i + 1) {
+                    add(i, j, SynKind.TAG)
+                    i = j
                     continue
                 }
             }

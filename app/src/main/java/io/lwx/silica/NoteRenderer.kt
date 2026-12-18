@@ -116,6 +116,54 @@ class NoteRenderer(
                     sb.append("────────────────")
                     sb.setSpan(ForegroundColorSpan(Palette.FAINT), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
+                BlockKind.TABLE -> {
+                    val cols = b.rows.maxOfOrNull { it.size } ?: 0
+                    if (cols > 0) {
+                        val widths = IntArray(cols) { c -> b.rows.maxOf { row -> (row.getOrNull(c) ?: "").length.coerceAtMost(22) } }
+                        for ((ri, row) in b.rows.withIndex()) {
+                            if (ri > 0) sb.append("\n")
+                            val lineStart = sb.length
+                            for (c in 0 until cols) {
+                                val cell = (row.getOrNull(c) ?: "").take(22)
+                                sb.append(cell.padEnd(widths[c]))
+                                if (c < cols - 1) sb.append("  ")
+                            }
+                            if (ri == 0) sb.setSpan(StyleSpan(Typeface.BOLD), lineStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        if (sb.length > base) {
+                            sb.setSpan(TypefaceSpan("monospace"), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(RelativeSizeSpan(0.88f), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(ForegroundColorSpan(Palette.FG), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                    }
+                }
+                BlockKind.CALLOUT -> {
+                    val color = calloutColor(b.variant)
+                    sb.append("▎ ")
+                    sb.setSpan(ForegroundColorSpan(color), base, base + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    val titleStart = sb.length
+                    sb.append(b.title)
+                    sb.setSpan(StyleSpan(Typeface.BOLD), titleStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(ForegroundColorSpan(color), titleStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (b.text.isNotEmpty()) {
+                        sb.append("\n▎ ")
+                        val barStart = sb.length - 2
+                        sb.setSpan(ForegroundColorSpan(color), barStart, barStart + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        val bodyStart = sb.length
+                        sb.append(b.text)
+                        sb.setSpan(ForegroundColorSpan(Palette.FG), bodyStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        applyInlines(sb, b, bodyStart)
+                    }
+                }
+                BlockKind.MATH -> {
+                    sb.append(b.text)
+                    if (sb.length > base) {
+                        sb.setSpan(BackgroundColorSpan(Palette.CODE_BG), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(TypefaceSpan("monospace"), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(RelativeSizeSpan(0.95f), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(ForegroundColorSpan(Palette.ACCENT), base, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
             }
             prev = b.kind
         }
@@ -146,8 +194,25 @@ class NoteRenderer(
                     sb.setSpan(NoteLinkSpan(inl.target, external, onWikilink, onUrl), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 InlineKind.IMAGE -> sb.setSpan(ForegroundColorSpan(Palette.FAINT), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                InlineKind.HIGHLIGHT -> sb.setSpan(BackgroundColorSpan(0x55F2C94C), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                InlineKind.TAG -> sb.setSpan(ForegroundColorSpan(Palette.ACCENT), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                InlineKind.EMBED -> {
+                    sb.setSpan(ForegroundColorSpan(Palette.ACCENT), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(NoteLinkSpan(inl.target, false, onWikilink, onUrl), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(StyleSpan(Typeface.BOLD), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
         }
+    }
+
+    /** Obsidian callout hue for a type name (defaults to the accent). */
+    private fun calloutColor(variant: String): Int = when (variant) {
+        "note", "info", "abstract", "summary", "todo", "question", "help", "faq" -> 0xFF5B9DFF.toInt()
+        "tip", "hint", "important", "success", "check", "done" -> 0xFF44CF6E.toInt()
+        "warning", "caution", "attention" -> 0xFFE9973F.toInt()
+        "danger", "error", "failure", "fail", "missing", "bug" -> Palette.ACCENT
+        "example", "quote", "cite" -> Palette.MUTED
+        else -> Palette.ACCENT
     }
 
     private class NoteLinkSpan(

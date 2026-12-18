@@ -59,6 +59,12 @@ class MainActivity : Activity() {
     private lateinit var paneNote: ScrollView
     private lateinit var paneEdit: View
     private lateinit var paneGraph: View
+    private lateinit var paneCanvas: View
+    private lateinit var panePdf: View
+    private lateinit var canvasView: CanvasView
+    private lateinit var canvasInfo: TextView
+    private lateinit var pdfStatus: TextView
+    private lateinit var pdfPages: LinearLayout
     private lateinit var paneSearch: View
     private lateinit var paneSync: View
     private lateinit var paneEmpty: View
@@ -133,6 +139,13 @@ class MainActivity : Activity() {
         paneNote = findViewById(R.id.pane_note)
         paneEdit = findViewById(R.id.pane_edit)
         paneGraph = findViewById(R.id.pane_graph)
+        paneCanvas = findViewById(R.id.pane_canvas)
+        panePdf = findViewById(R.id.pane_pdf)
+        canvasView = findViewById(R.id.canvas_view)
+        canvasInfo = findViewById(R.id.canvas_info)
+        pdfStatus = findViewById(R.id.pdf_status)
+        pdfPages = findViewById(R.id.pdf_pages)
+        canvasView.onOpenFile = { f -> openNote(f) }
         paneSearch = findViewById(R.id.pane_search)
         paneSync = findViewById(R.id.pane_sync)
         paneEmpty = findViewById(R.id.pane_empty)
@@ -384,12 +397,14 @@ class MainActivity : Activity() {
         btnModeToggle.visibility = if (noteMode) View.VISIBLE else View.GONE
         paneNote.visibility = View.GONE
         paneEdit.visibility = View.GONE
+        paneCanvas.visibility = View.GONE
+        panePdf.visibility = View.GONE
         paneGraph.visibility = View.GONE
         paneSearch.visibility = View.GONE
         paneSync.visibility = View.GONE
         paneEmpty.visibility = View.GONE
         when (t.kind) {
-            TabKind.NOTE -> if (editing) showEdit() else showRead()
+            TabKind.NOTE -> if (editing && isMarkdown(t.key)) showEdit() else showRead()
             TabKind.GRAPH -> {
                 paneGraph.visibility = View.VISIBLE
                 ensureGraph()
@@ -404,9 +419,11 @@ class MainActivity : Activity() {
         updateModeButton()
     }
 
+    private fun isMarkdown(path: String): Boolean = path.endsWith(".md", true) || !NoteStore.isAttachment(path)
+
     private fun updateModeButton() {
         val t = currentTab()
-        if (t == null || t.kind != TabKind.NOTE) {
+        if (t == null || t.kind != TabKind.NOTE || !isMarkdown(t.key)) {
             btnModeToggle.visibility = View.GONE
             return
         }
@@ -501,10 +518,16 @@ class MainActivity : Activity() {
         val t = currentTab() ?: return
         if (t.kind != TabKind.NOTE) return
         val path = t.key
+        when {
+            path.endsWith(".pdf", true) -> { showPdf(path); return }
+            path.endsWith(".canvas", true) -> { showCanvas(path); return }
+        }
         val mdText = runCatching { NoteStore.read(vaultDir, path) }.getOrDefault("")
         lastRenderedPath = path
         paneNote.visibility = View.VISIBLE
         paneEdit.visibility = View.GONE
+        paneCanvas.visibility = View.GONE
+        panePdf.visibility = View.GONE
         updateModeButton()
 
         inlineTitle.text = path.substringAfterLast('/').removeSuffix(".md")
@@ -587,11 +610,104 @@ class MainActivity : Activity() {
         paneNote.scrollTo(0, 0)
     }
 
+    // ---- PDF & canvas viewers --------------------------------------------
+
+    private fun showPdf(path: String) {
+        val t = currentTab() ?: return
+        if (t.kind != TabKind.NOTE) return
+        lastRenderedPath = path
+        paneNote.visibility = View.GONE
+        paneEdit.visibility = View.GONE
+        paneCanvas.visibility = View.GONE
+        panePdf.visibility = View.VISIBLE
+        updateModeButton()
+        pdfPages.removeAllViews()
+        pdfStatus.visibility = View.VISIBLE
+        pdfStatus.text = getString(R.string.pdf_loading)
+        val file = File(vaultDir, path)
+        val targetW = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(120)
+        exec.execute {
+            val bitmaps = ArrayList<android.graphics.Bitmap>()
+            var err: String? = null
+            var renderer: android.graphics.pdf.PdfRenderer? = null
+            try {
+                val fd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+                renderer = android.graphics.pdf.PdfRenderer(fd)
+                for (i in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(i)
+                    try {
+                        val h = (page.height.toFloat() * targetW / page.width).toInt().coerceAtLeast(1)
+                        val bmp = android.graphics.Bitmap.createBitmap(targetW, h, android.graphics.Bitmap.Config.ARGB_8888)
+                        android.graphics.Canvas(bmp).drawColor(0xFFFFFFFF.toInt())
+                        page.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmaps.add(bmp)
+                    } finally {
+                        page.close()
+                    }
+                }
+            } catch (e: Exception) {
+                err = e.message ?: e.javaClass.simpleName
+            } finally {
+                runCatching { renderer?.close() }
+            }
+            main.post {
+                if (isFinishing) return@post
+                val cur = currentTab()
+                if (cur == null || cur.kind != TabKind.NOTE || cur.key != path) return@post
+                if (err != null) {
+                    pdfStatus.visibility = View.VISIBLE
+                    pdfStatus.text = getString(R.string.pdf_error, err)
+                } else if (bitmaps.isEmpty()) {
+                    pdfStatus.visibility = View.VISIBLE
+                    pdfStatus.text = getString(R.string.pdf_empty)
+                } else {
+                    pdfStatus.visibility = View.GONE
+                    for (bmp in bitmaps) {
+                        pdfPages.addView(ImageView(this).apply {
+                            setImageBitmap(bmp)
+                            adjustViewBounds = true
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ).apply { bottomMargin = dp(12) }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                setColor(0xFFFFFFFF.toInt())
+                                cornerRadius = dp(6).toFloat()
+                            }
+                            elevation = dp(3).toFloat()
+                        })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showCanvas(path: String) {
+        val t = currentTab() ?: return
+        if (t.kind != TabKind.NOTE) return
+        lastRenderedPath = path
+        paneNote.visibility = View.GONE
+        paneEdit.visibility = View.GONE
+        panePdf.visibility = View.GONE
+        paneCanvas.visibility = View.VISIBLE
+        updateModeButton()
+        canvasInfo.text = getString(R.string.canvas_loading)
+        val text = runCatching { File(vaultDir, path).readText() }.getOrDefault("")
+        val doc = CanvasDoc.parse(text)
+        if (doc == null) {
+            canvasView.setDoc(CanvasDoc(emptyList(), emptyList()))
+            canvasInfo.text = getString(R.string.canvas_error, path.substringAfterLast('/'))
+            return
+        }
+        canvasView.setDoc(doc)
+        canvasInfo.text = getString(R.string.canvas_hint_fmt, doc.nodes.size, doc.edges.size)
+    }
+
     // ---- Editing view (live preview) -------------------------------------
 
     private fun showEdit() {
         val t = currentTab() ?: return
-        if (t.kind != TabKind.NOTE) return
+        if (t.kind != TabKind.NOTE || !isMarkdown(t.key)) return
         val path = t.key
         val text = runCatching { NoteStore.read(vaultDir, path) }.getOrDefault("")
         loadingEditor = true
@@ -609,7 +725,7 @@ class MainActivity : Activity() {
 
     private fun saveEditor(): Boolean {
         val t = currentTab() ?: return false
-        if (t.kind != TabKind.NOTE || t.key.isEmpty()) return false
+        if (t.kind != TabKind.NOTE || t.key.isEmpty() || !isMarkdown(t.key)) return false
         val changed = editorDirty
         runCatching { NoteStore.write(vaultDir, t.key, editor.text.toString()) }
         editorDirty = false
@@ -618,7 +734,7 @@ class MainActivity : Activity() {
 
     private fun toggleMode() {
         val t = currentTab() ?: return
-        if (t.kind != TabKind.NOTE) return
+        if (t.kind != TabKind.NOTE || !isMarkdown(t.key)) return
         if (editing) {
             saveEditor()
             editing = false
@@ -740,7 +856,7 @@ class MainActivity : Activity() {
                 createNoteAndEdit("")
             })
             col.addView(drawerSection(getString(R.string.drawer_files)))
-            val notes = NoteStore.listNotes(vaultDir)
+            val notes = NoteStore.listDocs(vaultDir)
             val tree = NoteStore.buildTree(notes, collapsedFolders)
             val currentPath = if (currentTab()?.kind == TabKind.NOTE) currentTab()!!.key else null
             for (item in tree) {
@@ -756,7 +872,8 @@ class MainActivity : Activity() {
                     })
                 } else {
                     val isCurrent = item.path == currentPath
-                    col.addView(drawerRow(item.name, 0, item.depth, isCurrent, icon = R.drawable.ic_file, longClick = {
+                    val iconRes = if (item.path.endsWith(".canvas", true)) R.drawable.ic_graph else R.drawable.ic_file
+                    col.addView(drawerRow(item.name, 0, item.depth, isCurrent, icon = iconRes, longClick = {
                         AlertDialog.Builder(this)
                             .setItems(arrayOf("Rename note", "Delete note")) { _, which ->
                                 if (which == 0) renameNoteDialog(item.path) else confirmDeleteNote(item.path)
@@ -942,7 +1059,7 @@ class MainActivity : Activity() {
         })
         overlayBase(panel)
 
-        val notes = NoteStore.listNotes(vaultDir)
+        val notes = NoteStore.listDocs(vaultDir)
         var rows: List<Pair<String, Any>> = emptyList()
         val adapter = object : BaseAdapter() {
             override fun getCount(): Int = rows.size

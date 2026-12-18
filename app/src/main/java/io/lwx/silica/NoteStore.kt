@@ -19,6 +19,34 @@ data class Backlink(val note: Note, val line: String)
 
 /** Vault note access: listing, tree, atomic writes, resolution, search, backlinks. */
 object NoteStore {
+    private val ATTACHMENT_EXT = setOf("pdf", "canvas")
+
+    fun isAttachment(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in ATTACHMENT_EXT
+
+    /** Attachments the app can open (PDF, JSON Canvas), sorted by path. */
+    fun listAttachments(vault: File): List<Note> {
+        val out = ArrayList<Note>()
+        fun walk(dir: File, prefix: String) {
+            val children = dir.listFiles() ?: return
+            for (f in children) {
+                val name = f.name
+                val rel = if (prefix.isEmpty()) name else "$prefix/$name"
+                if (isExcluded(rel) || name == ".silica-tmp" || name.endsWith(".silica-tmp")) continue
+                if (f.isDirectory) {
+                    if (name.startsWith(".")) continue
+                    walk(f, rel)
+                } else if (f.isFile && isAttachment(name)) {
+                    out.add(Note(rel, name))
+                }
+            }
+        }
+        walk(vault, "")
+        return out.sortedBy { it.path.lowercase() }
+    }
+
+    /** Notes plus attachments — what the explorer and quick switcher list. */
+    fun listDocs(vault: File): List<Note> = (listNotes(vault) + listAttachments(vault)).sortedBy { it.path.lowercase() }
+
     fun listNotes(vault: File): List<Note> {
         val out = ArrayList<Note>()
         fun walk(dir: File, prefix: String) {

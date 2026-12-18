@@ -277,3 +277,110 @@ class GraphTest {
         assertTrue(abs(one.x[0]) < 10000f)
     }
 }
+
+class RichBlocksTest {
+    @Test
+    fun parsesTableRowsAndSkipsSeparator() {
+        val doc = Markdown.parse("| Name | Value |\n|---|---:|\n| a | 1 |\n| **b** | 2 |\n")
+        val t = doc.blocks.single()
+        assertEquals(BlockKind.TABLE, t.kind)
+        assertEquals(listOf(listOf("Name", "Value"), listOf("a", "1"), listOf("b", "2")), t.rows)
+    }
+
+    @Test
+    fun parsesCalloutWithVariantTitleAndBody() {
+        val doc = Markdown.parse("> [!warning] Watch out\n> first line\n> second **line**\n\nafter\n")
+        val c = doc.blocks[0]
+        assertEquals(BlockKind.CALLOUT, c.kind)
+        assertEquals("warning", c.variant)
+        assertEquals("Watch out", c.title)
+        assertEquals("first line second line", c.text)
+        assertTrue(c.inlines.any { it.kind == InlineKind.BOLD })
+        assertEquals(BlockKind.PARAGRAPH, doc.blocks[1].kind)
+        val defaultTitle = Markdown.parse("> [!tip]\n> body").blocks[0]
+        assertEquals("Tip", defaultTitle.title)
+    }
+
+    @Test
+    fun parsesMathBlockAndHighlightTagEmbedInlines() {
+        val doc = Markdown.parse("$$\nE = mc^2\n$$\n\nUse ==this== with #project/tag and ![[Board.canvas]]\n")
+        assertEquals(BlockKind.MATH, doc.blocks[0].kind)
+        assertEquals("E = mc^2", doc.blocks[0].text)
+        val p = doc.blocks[1]
+        assertEquals("Use this with #project/tag and Board.canvas", p.text)
+        assertTrue(p.inlines.any { it.kind == InlineKind.HIGHLIGHT && p.text.substring(it.start, it.end) == "this" })
+        val tag = p.inlines.single { it.kind == InlineKind.TAG }
+        assertEquals("project/tag", tag.target)
+        assertEquals("#project/tag", p.text.substring(tag.start, tag.end))
+        val embed = p.inlines.single { it.kind == InlineKind.EMBED }
+        assertEquals("Board.canvas", embed.target)
+        assertTrue(Markdown.linkTargets("![[Board.canvas]]").contains("Board.canvas"))
+    }
+
+    @Test
+    fun syntaxMarksHighlightsTagsAndMath() {
+        val spans = Syntax.spans("Use ==hi== and #tag\n$$\nx^2\n$$")
+        assertTrue(spans.any { it.kind == SynKind.HIGHLIGHT })
+        assertTrue(spans.any { it.kind == SynKind.TAG })
+        assertTrue(spans.any { it.kind == SynKind.FENCE })
+        assertEquals(4, spans.count { it.kind == SynKind.MARKER && it.hide })
+    }
+}
+
+class CanvasDocTest {
+    @Test
+    fun parsesJsonCanvasNodesAndEdges() {
+        val json = """
+            {"nodes":[
+              {"id":"a","type":"text","text":"hello","x":0,"y":0,"width":200,"height":80,"color":"4"},
+              {"id":"b","type":"file","file":"Notes/Daily.md","x":300,"y":40,"width":250,"height":60},
+              {"id":"g","type":"group","label":"Group","x":-50,"y":-80,"width":600,"height":260}
+            ],"edges":[
+              {"id":"e1","fromNode":"a","fromSide":"right","toNode":"b","toSide":"left","label":"links","color":"2"}
+            ]}
+        """.trimIndent()
+        val doc = CanvasDoc.parse(json)!!
+        assertEquals(3, doc.nodes.size)
+        assertEquals(1, doc.edges.size)
+        val a = doc.nodes.first { it.id == "a" }
+        assertEquals("text", a.type)
+        assertEquals("hello", a.text)
+        assertEquals("4", a.color)
+        assertEquals(200f, a.w)
+        assertEquals("Notes/Daily.md", doc.nodes.first { it.id == "b" }.file)
+        val e = doc.edges[0]
+        assertEquals("a", e.from)
+        assertEquals("links", e.label)
+        assertEquals(0xFF44CF6E.toInt(), CanvasDoc.preset("4"))
+        val b = doc.bounds()
+        assertEquals(-50f, b[0])
+        assertEquals(-80f, b[1])
+        assertEquals(550f, b[2])
+        assertEquals(180f, b[3])
+        assertNull(CanvasDoc.parse("not json"))
+        assertEquals(0, CanvasDoc.parse("{}")!!.nodes.size)
+    }
+}
+
+class AttachmentsTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun listsAttachmentsAndMergesIntoDocs() {
+        val v = tmp.newFolder("vault")
+        File(v, "Notes").mkdirs()
+        File(v, "Notes/Daily.md").writeText("x")
+        File(v, "Board.canvas").writeText("{}")
+        File(v, "paper.pdf").writeBytes(byteArrayOf(1, 2))
+        File(v, "cover.png").writeBytes(byteArrayOf(3))
+        File(v, ".trash/old.pdf").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(4)) }
+        File(v, ".obsidian/app.json").apply { parentFile.mkdirs(); writeText("{}") }
+        val att = NoteStore.listAttachments(v).map { it.path }
+        assertEquals(listOf("Board.canvas", "paper.pdf"), att)
+        val docs = NoteStore.listDocs(v).map { it.path }
+        assertEquals(listOf("Board.canvas", "Notes/Daily.md", "paper.pdf"), docs)
+        assertTrue(NoteStore.isAttachment("a.PDF"))
+        assertFalse(NoteStore.isAttachment("Daily.md"))
+    }
+}

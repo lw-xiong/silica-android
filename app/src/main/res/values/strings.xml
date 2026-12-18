@@ -103,6 +103,12 @@
     <string name="empty_title">No note open</string>
     <string name="empty_new">New note</string>
     <string name="empty_files">Browse files</string>
+    <string name="pdf_loading">Rendering PDF…</string>
+    <string name="pdf_error">Could not open PDF: %1$s</string>
+    <string name="pdf_empty">This PDF has no pages.</string>
+    <string name="canvas_loading">Loading canvas…</string>
+    <string name="canvas_error">Could not read canvas: %1$s</string>
+    <string name="canvas_hint_fmt">%1$d cards · %2$d connections · tap a file card to open</string>
     <string name="drawer_scheme">Color scheme</string>
     <string name="scheme_title">Color scheme</string>
     <string name="cmd_scheme">Change color scheme</string>

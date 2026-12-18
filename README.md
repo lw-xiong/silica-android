@@ -19,9 +19,13 @@ on the local Wi-Fi, no cloud account, no Syncthing).
   long-press to rename/delete), and the views list: Graph view, Search, Sync &
   hub, Command palette.
 - **Reading view**: Obsidian typography — h1 1.618 em → h6 1 em, 16 sp / 1.5,
-  muted bullets, accent red links, monospace code blocks on `#2E2E2E`,
-  checked tasks struck through, frontmatter pills, **Linked mentions** with
-  context lines, word count. Wikilinks and markdown links are tappable.
+  muted bullets, accent links, monospace code blocks, checked tasks struck
+  through, frontmatter pills, **Linked mentions** with context lines, word
+  count. Wikilinks and markdown links are tappable. Also rendered: **GFM
+  tables** (aligned monospace columns, bold header), **callouts** (`> [!note]`
+  … with coloured bars and titles for note/tip/warning/danger), `==highlight==`,
+  `#tags`, `![[embeds]]` (bold accent link) and `$$ … $$` math blocks (styled
+  monospace TeX source — see Limitations).
 - **Live-preview editor**: markers (`#`, `**`, `*`, `~~`, `` ` ``, `[[ ]]`,
   `>`) hide on every line except the cursor's line, headings scale, links turn
   accent, code goes monospace — Obsidian's live preview rule set. Insert
@@ -33,6 +37,13 @@ on the local Wi-Fi, no cloud account, no Syncthing).
   rename, delete.
 - **Search view**: case-insensitive full-text search with highlighted matches
   and per-file hit counts; tap opens the note in a new tab.
+- **Canvas view** (`.canvas`, JSON Canvas 1.0): text / file / link / group
+  cards with preset colours, curved edges with labels, pan, pinch zoom,
+  double-tap to fit, tap a file card to open its note.
+- **PDF view**: `.pdf` files render with the platform `PdfRenderer` — white
+  page sheets stacked vertically.
+- **Attachments**: `.pdf` and `.canvas` files appear in the drawer tree and
+  quick switcher alongside notes and sync over LAN like any other vault file.
 - **Graph view**: force-directed layout using Silica desktop's constants
   (`crates/silica/src/graph/layout.rs`); node radius `2.5 + sqrt(degree)*1.2`,
   muted nodes, accent focus, labels fading by zoom. Tap opens the note.
@@ -146,8 +157,12 @@ The full dissection is in `AGENTS.md`.
 - Sync is manual (one tap); there is no background watcher by design.
 - The vault is app-private; there is no import of an on-device vault folder.
 - Markdown covers headings, emphasis, strike, code, fences, quotes, lists,
-  tasks, hr, wikilinks, links, frontmatter; tables, callouts, embeds, math and
-  mermaid are not rendered yet.
+  tasks, hr, wikilinks, links, frontmatter, tables, callouts, highlights, tags,
+  embeds and math blocks. Math is shown as styled monospace TeX source, not
+  typeset (no KaTeX engine yet); mermaid diagrams are not rendered; images
+  are shown as `[image: alt]` placeholders rather than inline bitmaps.
+- The canvas is read-only (view, pan, zoom, open file cards); nodes cannot be
+  edited or created on the phone yet.
 
 ## License
 

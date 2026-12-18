@@ -1,7 +1,7 @@
 package io.lwx.silica
 
-enum class BlockKind { HEADING, PARAGRAPH, CODE, QUOTE, BULLET, NUMBERED, TASK, HR }
-enum class InlineKind { BOLD, ITALIC, STRIKE, CODE, WIKILINK, LINK, IMAGE }
+enum class BlockKind { HEADING, PARAGRAPH, CODE, QUOTE, BULLET, NUMBERED, TASK, HR, TABLE, CALLOUT, MATH }
+enum class InlineKind { BOLD, ITALIC, STRIKE, CODE, WIKILINK, LINK, IMAGE, HIGHLIGHT, TAG, EMBED }
 
 data class Inline(val start: Int, val end: Int, val kind: InlineKind, val target: String = "")
 data class Block(
@@ -10,6 +10,12 @@ data class Block(
     val level: Int = 0,
     val checked: Boolean = false,
     val inlines: List<Inline> = emptyList(),
+    /** Cal/ callout kind ("note", "warning", ...) or "" */
+    val variant: String = "",
+    /** Callout title or "" */
+    val title: String = "",
+    /** Table rows (header first), plain text cells */
+    val rows: List<List<String>> = emptyList(),
 )
 data class ParsedDoc(val frontmatter: List<Pair<String, String>>, val blocks: List<Block>)
 
@@ -28,6 +34,15 @@ object Markdown {
     private val taskRe = Regex("^\\[([ xX])\\]\\s+(.*)$")
     private val numberedRe = Regex("^(\\s*)\\d+[.)]\\s+(.*)$")
     private val quoteRe = Regex("^>\\s?(.*)$")
+    private val tableSepRe = Regex("^\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)+\\|?$")
+    private val calloutRe = Regex("^\\[!([A-Za-z0-9_-]+)\\][+-]?\\s*(.*)$")
+
+    private fun tableCells(line: String): List<String> {
+        var t = line.trim()
+        if (t.startsWith("|")) t = t.substring(1)
+        if (t.endsWith("|")) t = t.dropLast(1)
+        return t.split("|").map { it.trim() }
+    }
 
     fun parse(md: String): ParsedDoc {
         val norm = md.replace("\r\n", "\n")
@@ -61,6 +76,56 @@ object Markdown {
                 continue
             }
             val h = headingRe.matchEntire(trimmed)
+            // Table: header line with pipes followed by a |---|---| separator.
+            if (!inCode && trimmed.contains('|') && i + 1 < lines.size && tableSepRe.matches(lines[i + 1].trim())) {
+                flushPara()
+                val rows = ArrayList<List<String>>()
+                rows.add(tableCells(line).map { inlineParse(it).first })
+                var j = i + 2
+                while (j < lines.size && lines[j].contains('|') && lines[j].trim().isNotEmpty()) {
+                    rows.add(tableCells(lines[j]).map { inlineParse(it).first })
+                    j++
+                }
+                blocks.add(Block(BlockKind.TABLE, "", rows = rows))
+                i = j
+                continue
+            }
+            // Callout: > [!type] Optional title, then contiguous > lines as the body.
+            if (!inCode) {
+                val qm = quoteRe.matchEntire(trimmed)
+                val cm = qm?.let { calloutRe.matchEntire(it.groupValues[1].trim()) }
+                if (cm != null) {
+                    flushPara()
+                    val variant = cm.groupValues[1].lowercase()
+                    val rawTitle = cm.groupValues[2].trim()
+                    val title = if (rawTitle.isNotEmpty()) rawTitle else variant.replaceFirstChar { it.uppercase() }
+                    val body = ArrayList<String>()
+                    var j = i + 1
+                    while (j < lines.size) {
+                        val q2 = quoteRe.matchEntire(lines[j].trim()) ?: break
+                        val r = q2.groupValues[1].trim()
+                        if (r.isNotEmpty()) body.add(r)
+                        j++
+                    }
+                    val (text, inl) = inlineParse(body.joinToString(" "))
+                    blocks.add(Block(BlockKind.CALLOUT, text, inlines = inl, variant = variant, title = title))
+                    i = j
+                    continue
+                }
+            }
+            // Display math: $$ ... $$ block.
+            if (!inCode && trimmed == "$$") {
+                flushPara()
+                val body = ArrayList<String>()
+                var j = i + 1
+                while (j < lines.size && lines[j].trim() != "$$") {
+                    body.add(lines[j])
+                    j++
+                }
+                blocks.add(Block(BlockKind.MATH, body.joinToString("\n")))
+                i = j + 1
+                continue
+            }
             when {
                 trimmed.startsWith("```") -> {
                     flushPara()
@@ -131,7 +196,7 @@ object Markdown {
         for (b in parse(md).blocks) {
             for (inl in b.inlines) {
                 when (inl.kind) {
-                    InlineKind.WIKILINK -> if (inl.target.isNotEmpty()) out.add(inl.target)
+                    InlineKind.WIKILINK, InlineKind.EMBED -> if (inl.target.isNotEmpty()) out.add(inl.target)
                     InlineKind.LINK -> {
                         val t = inl.target.substringBefore('#')
                         if (t.endsWith(".md")) out.add(t.substringAfterLast('/'))
@@ -199,6 +264,19 @@ object Markdown {
                     continue
                 }
             }
+            if (raw.startsWith("![[", i)) {
+                val close = raw.indexOf("]]", i + 3)
+                if (close in (i + 3) until to) {
+                    val inside = raw.substring(i + 3, close)
+                    val target = inside.substringBefore('|').substringBefore('#').trim()
+                    val alias = if (inside.contains('|')) inside.substringAfter('|').trim() else inside.substringBefore('#').trim()
+                    val start = out.length
+                    out.append(alias.ifEmpty { target })
+                    spans.add(Inline(start, out.length, InlineKind.EMBED, target))
+                    i = close + 2
+                    continue
+                }
+            }
             if (raw.startsWith("![", i)) {
                 val close = raw.indexOf("](", i + 2)
                 if (close in (i + 2) until to) {
@@ -236,6 +314,28 @@ object Markdown {
                     parseInto(raw, i + 2, close, out, spans)
                     spans.add(Inline(start, out.length, InlineKind.BOLD))
                     i = close + 2
+                    continue
+                }
+            }
+            if (raw.startsWith("==", i)) {
+                val close = raw.indexOf("==", i + 2)
+                if (close in (i + 2) until to && close > i + 2) {
+                    val start = out.length
+                    parseInto(raw, i + 2, close, out, spans)
+                    spans.add(Inline(start, out.length, InlineKind.HIGHLIGHT))
+                    i = close + 2
+                    continue
+                }
+            }
+            if (raw[i] == '#' && (i == from || raw[i - 1] == ' ' || raw[i - 1] == '\t' || raw[i - 1] == '(') &&
+                i + 1 < to && raw[i + 1].isLetter()) {
+                var j = i + 1
+                while (j < to && (raw[j].isLetterOrDigit() || raw[j] == '_' || raw[j] == '-' || raw[j] == '/')) j++
+                if (j > i + 1) {
+                    val start = out.length
+                    out.append(raw, i, j)
+                    spans.add(Inline(start, out.length, InlineKind.TAG, raw.substring(i + 1, j)))
+                    i = j
                     continue
                 }
             }

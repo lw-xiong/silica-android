@@ -134,6 +134,8 @@ object LiveHighlighter {
                 }
                 SynKind.WIKILINK, SynKind.LINK -> e.setSpan(DimSpan(Palette.ACCENT), sp.start, sp.end, flag)
                 SynKind.IMAGE -> e.setSpan(DimSpan(Palette.FAINT), sp.start, sp.end, flag)
+                SynKind.HIGHLIGHT -> e.setSpan(DimSpan(Palette.FG), sp.start, sp.end, flag)
+                SynKind.TAG -> e.setSpan(DimSpan(Palette.ACCENT), sp.start, sp.end, flag)
                 SynKind.QUOTE -> {
                     e.setSpan(DimSpan(Palette.MUTED), sp.start, sp.end, flag)
                     e.setSpan(ItalicSpan(), sp.start, sp.end, flag)
