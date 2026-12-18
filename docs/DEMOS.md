@@ -49,8 +49,12 @@ with elevation and rounded corners.
 
 ## Graph view
 
-Force layout using Silica's desktop constants (`crates/silica/src/graph/layout.rs`),
-node radius `2.5 + sqrt(degree) * 1.2`, muted nodes, accent focus, tap opens the note.
+Live force simulation using Silica's desktop constants
+(`crates/silica/src/graph/layout.rs`): nodes repel, links pull toward the link
+distance, the viewport glides to fit while the layout animates and settles
+(~4 s). Drag a node to pin it while neighbours react, release to relax;
+pinch zoom, pan, tap to open, double-tap to restart the layout. Node radius
+`2.5 + sqrt(degree) * 1.2`, muted nodes, accent focus.
 
 ![Graph](img/06-graph.png)
 

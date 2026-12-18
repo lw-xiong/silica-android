@@ -19,7 +19,7 @@ app/src/main/java/io/lwx/silica/
   Theme.kt          Palette (mutable tokens loaded from theme attrs) + Schemes list
   NoteRenderer.kt   ParsedDoc -> Spanned (reading typography)
   LiveEditor.kt     LiveEditor EditText + LiveHighlighter + LivePreviewController
-  GraphView.kt      Canvas graph: muted nodes, accent focus, labels, pan/zoom/tap
+  GraphView.kt      Animated graph: per-frame force simulation, drag-to-pin nodes, pinch/pan/tap/restart
   MainActivity.kt   workspace: tabs, pill navbar, drawer, quick switcher, tab switcher,
                     palette, search, note reader/editor, graph, canvas, PDF, sync
 app/src/test/java/io/lwx/silica/
@@ -62,7 +62,7 @@ app/src/test/java/io/lwx/silica/
 ## Build and test
 
 ```sh
-./gradlew test            # 37 JVM tests: sync engine, markdown, syntax, notes, graph, canvas, attachments
+./gradlew test            # 40 JVM tests: sync engine, markdown, syntax, notes, graph, canvas, attachments
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk (~1 MB)
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```

@@ -57,7 +57,11 @@ More captions and the light-theme captures: [docs/DEMOS.md](docs/DEMOS.md).
   with preset colours, curved edges with labels, pan, pinch zoom, double-tap
   fit, tap a file card to open its note.
 - **PDF** — rendered natively with `PdfRenderer` into stacked page sheets.
-- **Graph** — force layout using Silica's desktop constants; tap a node to open.
+- **Graph** — live force simulation (Silica's desktop constants: repel 10, link
+  distance 250, centre 0.5, alpha decay, velocity decay 0.6) animating as nodes
+  settle; drag a node to pin it and watch neighbours react, release to let the
+  graph relax, pinch to zoom, one-finger pan, tap to open, double-tap to
+  restart the layout.
 - **Search** — case-insensitive full-text with highlighted snippets; tap opens
   a new tab.
 - **Quick switcher** (fuzzy, creates notes), **command palette**, **tab switcher**.

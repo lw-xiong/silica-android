@@ -44,16 +44,20 @@ object GraphData {
 }
 
 /**
- * Force-directed layout mirroring Silica's desktop graph (crates/silica/src/graph/layout.rs):
- * golden-angle spiral seed, repulsion (repel * 1500 / d^2), edge attraction toward
- * link_distance, weak centering, velocity decay, annealing alpha. O(n^2) repulsion is
- * fine for phone-sized vaults.
+ * Force-directed simulation mirroring Silica's desktop graph
+ * (crates/silica/src/graph/layout.rs): golden-angle spiral seed, repulsion
+ * (repel * 1500 / d^2), edge attraction toward link_distance, weak centering,
+ * velocity decay (0.6), alpha decay (0.025, min 0.003), speed cap 40.
+ * [step] advances one tick so a view can animate the settle frame by frame;
+ * [run] runs it to rest (tests, screenshots). Pinned nodes (a finger dragging)
+ * follow the pointer and still push/pull their neighbours.
  */
 class GraphLayout(n: Int, edges: List<GraphEdge>) {
     val x = FloatArray(n)
     val y = FloatArray(n)
     private val vx = FloatArray(n)
     private val vy = FloatArray(n)
+    private val pinned = BooleanArray(n)
     private val edges = edges
 
     private val center = 0.5f
@@ -61,6 +65,13 @@ class GraphLayout(n: Int, edges: List<GraphEdge>) {
     private val link = 1.0f
     private val linkDistance = 250.0f
     private var alpha = 1.0f
+
+    companion object {
+        const val ALPHA_MIN = 0.003f
+        const val ALPHA_DECAY = 0.025f
+        const val VELOCITY_DECAY = 0.6f
+        const val HEAT_ANIMATE = 0.3f
+    }
 
     init {
         for (i in 0 until n) {
@@ -71,70 +82,103 @@ class GraphLayout(n: Int, edges: List<GraphEdge>) {
         }
     }
 
-    fun run(maxSteps: Int = 400) {
+    fun isSettled(): Boolean = alpha < ALPHA_MIN
+
+    /** Restart the layout animation like Obsidian's "Restart layout". */
+    fun reheat(to: Float = HEAT_ANIMATE) {
+        alpha = max(alpha, to)
+    }
+
+    fun alpha(): Float = alpha
+
+    /** Pin node [i] where the finger holds it; unpin with [release]. */
+    fun moveNode(i: Int, nx: Float, ny: Float) {
+        if (i !in x.indices) return
+        x[i] = nx
+        y[i] = ny
+        vx[i] = 0f
+        vy[i] = 0f
+        pinned[i] = true
+        reheat()
+    }
+
+    fun release(i: Int) {
+        if (i !in pinned.indices) return
+        pinned[i] = false
+        reheat(0.25f)
+    }
+
+    fun isPinned(i: Int): Boolean = i in pinned.indices && pinned[i]
+
+    /** One physics tick. Returns true while the layout is still moving. */
+    fun step(): Boolean {
         val n = x.size
-        if (n == 0) return
+        if (n == 0) return false
+        if (alpha < ALPHA_MIN) return false
         val fx = FloatArray(n)
         val fy = FloatArray(n)
+        // Repulsion.
+        for (i in 0 until n) {
+            for (j in i + 1 until n) {
+                var dx = x[j] - x[i]
+                var dy = y[j] - y[i]
+                var d2 = dx * dx + dy * dy
+                if (d2 < 1.0f) {
+                    dx = 0.01f * (i + 1)
+                    dy = 0.01f * (j + 1)
+                    d2 = dx * dx + dy * dy
+                }
+                val d = sqrt(d2)
+                val f = repel * 1500.0f / d2
+                val ux = dx / d
+                val uy = dy / d
+                fx[i] -= ux * f
+                fy[i] -= uy * f
+                fx[j] += ux * f
+                fy[j] += uy * f
+            }
+        }
+        // Edge attraction.
+        for (e in edges) {
+            val a = e.a
+            val b = e.b
+            if (a == b || a >= n || b >= n) continue
+            val dx = x[b] - x[a]
+            val dy = y[b] - y[a]
+            val dist = max(sqrt(dx * dx + dy * dy), 1.0f)
+            val pull = (dist - linkDistance) / dist * link * 0.05f
+            fx[a] += dx * pull
+            fy[a] += dy * pull
+            fx[b] -= dx * pull
+            fy[b] -= dy * pull
+        }
+        // Centering.
+        for (i in 0 until n) {
+            fx[i] -= x[i] * center * 0.002f
+            fy[i] -= y[i] * center * 0.002f
+        }
+        // Integrate (pinned nodes stay put).
+        for (i in 0 until n) {
+            if (pinned[i]) continue
+            vx[i] = (vx[i] + fx[i] * alpha) * VELOCITY_DECAY
+            vy[i] = (vy[i] + fy[i] * alpha) * VELOCITY_DECAY
+            val speed = sqrt(vx[i] * vx[i] + vy[i] * vy[i])
+            if (speed > 40.0f) {
+                vx[i] *= 40.0f / speed
+                vy[i] *= 40.0f / speed
+            }
+            x[i] += vx[i]
+            y[i] += vy[i]
+        }
+        alpha += (0f - alpha) * ALPHA_DECAY
+        return alpha >= ALPHA_MIN
+    }
+
+    /** Runs the simulation to rest in one call (headless tests, snapshots). */
+    fun run(maxSteps: Int = 400) {
         var steps = 0
-        while (steps < maxSteps && alpha > 0.003f) {
-            for (i in 0 until n) {
-                fx[i] = 0f
-                fy[i] = 0f
-            }
-            // Repulsion.
-            for (i in 0 until n) {
-                for (j in i + 1 until n) {
-                    var dx = x[j] - x[i]
-                    var dy = y[j] - y[i]
-                    var d2 = dx * dx + dy * dy
-                    if (d2 < 1.0f) {
-                        dx = 0.01f * (i + 1)
-                        dy = 0.01f * (j + 1)
-                        d2 = dx * dx + dy * dy
-                    }
-                    val d = sqrt(d2)
-                    val f = repel * 1500.0f / d2
-                    val ux = dx / d
-                    val uy = dy / d
-                    fx[i] -= ux * f
-                    fy[i] -= uy * f
-                    fx[j] += ux * f
-                    fy[j] += uy * f
-                }
-            }
-            // Edge attraction.
-            for (e in edges) {
-                val a = e.a
-                val b = e.b
-                if (a == b || a >= n || b >= n) continue
-                val dx = x[b] - x[a]
-                val dy = y[b] - y[a]
-                val dist = max(sqrt(dx * dx + dy * dy), 1.0f)
-                val pull = (dist - linkDistance) / dist * link * 0.05f
-                fx[a] += dx * pull
-                fy[a] += dy * pull
-                fx[b] -= dx * pull
-                fy[b] -= dy * pull
-            }
-            // Centering.
-            for (i in 0 until n) {
-                fx[i] -= x[i] * center * 0.002f
-                fy[i] -= y[i] * center * 0.002f
-            }
-            // Integrate.
-            for (i in 0 until n) {
-                vx[i] = (vx[i] + fx[i] * alpha) * 0.6f
-                vy[i] = (vy[i] + fy[i] * alpha) * 0.6f
-                val speed = sqrt(vx[i] * vx[i] + vy[i] * vy[i])
-                if (speed > 40.0f) {
-                    vx[i] *= 40.0f / speed
-                    vy[i] *= 40.0f / speed
-                }
-                x[i] += vx[i]
-                y[i] += vy[i]
-            }
-            alpha += (0f - alpha) * 0.025f
+        while (steps < maxSteps && !isSettled()) {
+            step()
             steps++
         }
     }

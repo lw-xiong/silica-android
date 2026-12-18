@@ -150,6 +150,22 @@ Pass single-line `--es` values — a newline breaks `am` quoting.
   both, and say so in the commit.
 - A sync-semantics change without a new case in `SyncEngineTest` is not done.
 
+## Graph physics
+
+`GraphLayout` is a live simulation mirroring `crates/silica/src/graph/layout.rs`:
+`step()` advances one tick (repulsion `repel*1500/d²`, spring toward
+`linkDistance` with `link*0.05`, centering `center*0.002`, `vx=(vx+f*alpha)*0.6`,
+speed cap 40, `alpha += -alpha*0.025`, settle at `ALPHA_MIN 0.003`, `reheat()`
+to 0.3). `run()` loops `step()` for headless tests. Pinned nodes (`moveNode`)
+stay where a finger holds them and still push/pull neighbours; `release()`
+unpins and reheats to 0.25. `GraphView` seeds immediately from the spiral and
+drives `step()` once per frame with `postOnAnimation` (never a background
+thread for the animation), glides the viewport centre/fit toward the live
+bounds at 10% per frame, stops when settled, cancels on detach, and reheats on
+attach if unsettled. Drag a node to pin, double-tap empty space to reheat and
+recentre, tap a node to open. Paints set their colours from `Palette` in
+`onDraw` (never cached in init) so light schemes render correctly.
+
 ## Rich blocks & attachments
 
 - `Markdown.parse` also yields `TABLE` (rows of plain cells), `CALLOUT`

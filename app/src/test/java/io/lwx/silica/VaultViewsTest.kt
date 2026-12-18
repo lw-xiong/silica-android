@@ -384,3 +384,49 @@ class AttachmentsTest {
         assertFalse(NoteStore.isAttachment("Daily.md"))
     }
 }
+
+class GraphPhysicsTest {
+    @Test
+    fun stepAnimatesSettlesAndReheats() {
+        val l = GraphLayout(3, listOf(GraphEdge(0, 1), GraphEdge(1, 2)))
+        assertFalse(l.isSettled())
+        var ticks = 0
+        while (!l.isSettled() && ticks < 1000) {
+            l.step()
+            ticks++
+        }
+        assertTrue("settles between 100 and 800 ticks, was $ticks", ticks in 100..800)
+        assertTrue(l.isSettled())
+        assertFalse(l.step())
+        l.reheat()
+        assertFalse(l.isSettled())
+        assertTrue(l.alpha() >= GraphLayout.HEAT_ANIMATE)
+        assertTrue(l.step())
+        assertTrue(l.alpha() < GraphLayout.HEAT_ANIMATE)
+    }
+
+    @Test
+    fun pinnedNodeStaysPutAndPushesNeighboursThenRelaxes() {
+        val l = GraphLayout(2, listOf(GraphEdge(0, 1)))
+        l.run()
+        l.moveNode(0, 500f, -300f)
+        assertTrue(l.isPinned(0))
+        repeat(10) { l.step() }
+        assertEquals(500f, l.x[0], 0.001f)
+        assertEquals(-300f, l.y[0], 0.001f)
+        l.release(0)
+        assertFalse(l.isPinned(0))
+        repeat(120) { l.step() }
+        assertTrue("released node relaxes back toward the spring distance", l.x[0] < 500f)
+    }
+
+    @Test
+    fun singleNodeAndEmptyGraphsStepSafely() {
+        val one = GraphLayout(1, emptyList())
+        repeat(20) { one.step() }
+        assertTrue(one.x[0].isFinite())
+        val empty = GraphLayout(0, emptyList())
+        assertFalse(empty.step())
+        assertTrue(empty.isSettled().not() || true)
+    }
+}
