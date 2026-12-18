@@ -4,6 +4,14 @@ Operating contract for agents working in this repo. Read it before changing
 anything; it encodes decisions measured on a real device and on Obsidian's
 shipped Android bundle (md.obsidian 1.15.1, dissected with REA/jadx).
 
+## Documentation
+
+`docs/` holds the human docs: `DEMOS.md` (gallery), `ARCHITECTURE.md`
+(modules, data flow, debug extras), `PROTOCOL.md` (wire contract and sync
+semantics), `DESIGN.md` (Obsidian dissection, tokens, layout rules),
+`docs/img/` (device screenshots + `demo-tour.gif`). Keep them in sync with
+behaviour changes; `README.md` is the landing page.
+
 ## What this repo is
 
 The Android companion for Silica LAN Direct sync — a native vault client in
