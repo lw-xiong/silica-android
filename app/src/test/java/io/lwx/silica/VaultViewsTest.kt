@@ -115,7 +115,8 @@ class SyntaxTest {
         val text = "---\nkey: v\n---\n```\ncode\n```\n---\n"
         val s = spans(text)
         assertEquals(3, find(s, SynKind.FRONTMATTER).size)
-        assertEquals(3, find(s, SynKind.FENCE).size)
+        assertEquals(1, find(s, SynKind.FENCE).size)
+        assertEquals(2, find(s, SynKind.MARKER).size)
         assertEquals(1, find(s, SynKind.HR).size)
     }
 }

@@ -1228,7 +1228,7 @@ class MainActivity : Activity() {
             searchInput.setText(it)
             runSearchNow()
         }
-        intent.getStringExtra("open")?.let { openNote(it) }
+        intent.getStringExtra("open")?.let { openNote(it, newTab = intent.getBooleanExtra("newtab", false)) }
         intent.getStringExtra("edit")?.let { p ->
             openNote(p)
             editing = true

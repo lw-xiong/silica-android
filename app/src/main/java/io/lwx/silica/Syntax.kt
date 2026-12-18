@@ -50,7 +50,7 @@ object Syntax {
                 continue
             }
             if (line.trim().startsWith("```")) {
-                out.add(SynSpan(lineStart, lineEnd, SynKind.FENCE))
+                out.add(SynSpan(lineStart, lineEnd, SynKind.MARKER, hide = true))
                 inFence = !inFence
                 continue
             }
