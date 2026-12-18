@@ -34,9 +34,16 @@ app/src/main/java/io/lwx/silica/
   SyncEngine.kt    three-way sync; pure Kotlin + java.io — no Android imports,
                    so the whole engine tests on the JVM
   HubClient.kt     protocol v1 over HttpURLConnection
-  MainActivity.kt  one screen, framework views, Executors + Handler threading
-app/src/test/java/io/lwx/silica/SyncEngineTest.kt
-                   FakeHub on a raw ServerSocket + the full scenario matrix
+  NoteStore.kt     note listing, atomic writes, wikilink resolution, backlinks (pure Kotlin)
+  Markdown.kt      Obsidian-flavoured markdown -> HTML + link extraction (pure Kotlin)
+  GraphData.kt     link graph + force layout mirroring Silica's graph/layout.rs (pure Kotlin)
+  GraphView.kt     Canvas renderer for the graph: pan, pinch zoom, tap node
+  MainActivity.kt  tabs Notes / Graph / Sync, framework views, Executors + Handler
+  NoteActivity.kt  reading view: rendered markdown, tappable wikilinks, backlinks, Edit
+  EditorActivity.kt source editor with insert toolbar, autosave on pause/back
+app/src/test/java/io/lwx/silica/
+  SyncEngineTest.kt  FakeHub on a raw ServerSocket + the full sync scenario matrix
+  VaultViewsTest.kt  Markdown, NoteStore, GraphData/GraphLayout tests
 ```
 
 ## Commands
@@ -51,8 +58,22 @@ adb shell am start -n io.lwx.silica/.MainActivity \
 
 The `am start` extras are a **debug-build-only** hook (`BuildConfig.DEBUG`
 guards `maybeRunFromIntent`): MIUI blocks adb input injection, so this is how
-connect/sync are driven end-to-end from a script. It runs the same
-`doConnect()`/`doSync()` the buttons run.
+connect/sync and navigation are driven end-to-end from a script. It runs the
+same `doConnect()`/`doSync()` the buttons run, and can open a tab or a note:
+
+```sh
+adb shell am start -n io.lwx.silica/.MainActivity --es tab graph
+adb shell am start -n io.lwx.silica/.MainActivity --es open "Notes/Daily.md"
+adb shell am start -n io.lwx.silica/.MainActivity --es edit "Notes/Daily.md" --es append "TEXT"
+```
+
+`--es append` appends text in the editor and saves (exercises the save path).
+Pass single-line values — a newline in an `--es` argument breaks `am` quoting.
+
+Obsidian's Android app (md.obsidian, Capacitor WebView + CodeMirror + web
+graph) is the reference for feature shape: bottom nav, mobile insert toolbar,
+tappable wikilinks, graph tap-to-open. Do not copy its bundle — clean-room
+from Silica's spec and the app's own tests.
 
 ## Sync semantics — do not weaken these
 

@@ -1,319 +1,546 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fillViewport="true"
-    android:scrollbars="none">
+    android:orientation="vertical">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingLeft="20dp"
-        android:paddingTop="24dp"
+        android:paddingTop="16dp"
         android:paddingRight="20dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="10dp">
 
-        <!-- Header -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.01"
-            android:text="@string/app_name"
-            android:textColor="@color/fg"
-            android:textSize="32sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/subtitle"
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
-
-        <!-- Connection card -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.12"
-                android:text="@string/kicker_connection"
-                android:textColor="@color/red"
-                android:textSize="11sp" />
+                android:letterSpacing="0.01"
+                android:text="@string/app_name"
+                android:textColor="@color/fg"
+                android:textSize="28sp" />
 
             <TextView
-                android:id="@+id/connection_state"
-                android:layout_width="match_parent"
+                android:id="@+id/vault_label"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/status_not_connected"
-                android:textColor="@color/fg"
-                android:textSize="16sp" />
+                android:layout_marginTop="1dp"
+                android:text="@string/vault_local"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Panels -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Notes tab -->
+        <LinearLayout
+            android:id="@+id/panel_notes"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="20dp"
+                android:paddingTop="4dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="8dp">
 
-                <LinearLayout
+                <EditText
+                    android:id="@+id/input_search"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="@drawable/bg_input"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/hint"
+                    android:textSize="15sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/label_host"
-                        android:textColor="@color/muted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/input_host"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="@string/hint_host"
-                        android:imeOptions="actionNext"
-                        android:inputType="textUri"
-                        android:maxLines="1"
-                        android:paddingLeft="12dp"
-                        android:paddingTop="11dp"
-                        android:paddingRight="12dp"
-                        android:paddingBottom="11dp"
-                        android:singleLine="true"
-                        android:textColor="@color/fg"
-                        android:textColorHint="@color/hint"
-                        android:textSize="16sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="92dp"
-                    android:layout_height="wrap_content"
+                <Button
+                    android:id="@+id/btn_new_note"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_marginLeft="10dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/label_port"
-                        android:textColor="@color/muted"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/input_port"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="@string/hint_port"
-                        android:imeOptions="actionNext"
-                        android:inputType="number"
-                        android:maxLength="5"
-                        android:maxLines="1"
-                        android:paddingLeft="12dp"
-                        android:paddingTop="11dp"
-                        android:paddingRight="12dp"
-                        android:paddingBottom="11dp"
-                        android:singleLine="true"
-                        android:textColor="@color/fg"
-                        android:textColorHint="@color/hint"
-                        android:textSize="16sp" />
-                </LinearLayout>
+                    android:background="@drawable/bg_btn_secondary"
+                    android:backgroundTint="@null"
+                    android:fontFamily="sans-serif-medium"
+                    android:stateListAnimator="@null"
+                    android:text="@string/action_new_note"
+                    android:textAllCaps="false"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/notes_empty"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/label_code"
+                android:paddingLeft="20dp"
+                android:paddingTop="24dp"
+                android:paddingRight="20dp"
+                android:text="@string/notes_empty"
                 android:textColor="@color/muted"
-                android:textSize="12sp" />
-
-            <EditText
-                android:id="@+id/input_token"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/bg_input"
-                android:hint="@string/hint_code"
-                android:imeOptions="actionDone"
-                android:inputType="number"
-                android:letterSpacing="0.2"
-                android:maxLength="6"
-                android:maxLines="1"
-                android:paddingLeft="12dp"
-                android:paddingTop="11dp"
-                android:paddingRight="12dp"
-                android:paddingBottom="11dp"
-                android:singleLine="true"
-                android:textColor="@color/fg"
-                android:textColorHint="@color/hint"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/btn_connect"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:backgroundTint="@null"
-                android:fontFamily="sans-serif-medium"
-                android:stateListAnimator="@null"
-                android:text="@string/action_connect"
-                android:textAllCaps="false"
-                android:textColor="@color/fg"
-                android:textSize="16sp" />
-
-            <TextView
-                android:id="@+id/connect_error"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textColor="@color/red"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
+
+            <ListView
+                android:id="@+id/note_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:listSelector="@android:color/transparent"
+                android:paddingLeft="8dp"
+                android:paddingTop="4dp"
+                android:paddingRight="8dp" />
         </LinearLayout>
 
-        <!-- Sync card -->
+        <!-- Graph tab -->
         <LinearLayout
+            android:id="@+id/panel_graph"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
+            android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:visibility="gone">
+
+            <io.lwx.silica.GraphView
+                android:id="@+id/graph_view"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <TextView
+                android:id="@+id/graph_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingLeft="20dp"
+                android:paddingTop="8dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="14dp"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Sync tab -->
+        <ScrollView
+            android:id="@+id/panel_sync"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingTop="4dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="24dp">
+
+                <!-- Connection card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.12"
+                        android:text="@string/kicker_connection"
+                        android:textColor="@color/red"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/connection_state"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/status_not_connected"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/label_host"
+                                android:textColor="@color/muted"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/input_host"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/hint_host"
+                                android:imeOptions="actionNext"
+                                android:inputType="textUri"
+                                android:maxLines="1"
+                                android:paddingLeft="12dp"
+                                android:paddingTop="11dp"
+                                android:paddingRight="12dp"
+                                android:paddingBottom="11dp"
+                                android:singleLine="true"
+                                android:textColor="@color/fg"
+                                android:textColorHint="@color/hint"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="92dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="10dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/label_port"
+                                android:textColor="@color/muted"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/input_port"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/hint_port"
+                                android:imeOptions="actionNext"
+                                android:inputType="number"
+                                android:maxLength="5"
+                                android:maxLines="1"
+                                android:paddingLeft="12dp"
+                                android:paddingTop="11dp"
+                                android:paddingRight="12dp"
+                                android:paddingBottom="11dp"
+                                android:singleLine="true"
+                                android:textColor="@color/fg"
+                                android:textColorHint="@color/hint"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/label_code"
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/input_token"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="@string/hint_code"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:letterSpacing="0.2"
+                        android:maxLength="6"
+                        android:maxLines="1"
+                        android:paddingLeft="12dp"
+                        android:paddingTop="11dp"
+                        android:paddingRight="12dp"
+                        android:paddingBottom="11dp"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/hint"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btn_connect"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_btn_secondary"
+                        android:backgroundTint="@null"
+                        android:fontFamily="sans-serif-medium"
+                        android:stateListAnimator="@null"
+                        android:text="@string/action_connect"
+                        android:textAllCaps="false"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/connect_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="@color/red"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Sync card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.12"
+                        android:text="@string/kicker_sync"
+                        android:textColor="@color/red"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/sync_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/sync_idle"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/last_sync"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/never_synced"
+                        android:textColor="@color/muted"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btn_sync"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_btn_primary"
+                        android:backgroundTint="@null"
+                        android:fontFamily="sans-serif-medium"
+                        android:stateListAnimator="@null"
+                        android:text="@string/action_sync"
+                        android:textAllCaps="false"
+                        android:textColor="@color/fg"
+                        android:textSize="17sp" />
+
+                    <ProgressBar
+                        android:id="@+id/progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="12dp"
+                        android:indeterminate="true"
+                        android:indeterminateTint="@color/red"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/result_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="@color/muted"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Activity card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.12"
+                        android:text="@string/kicker_activity"
+                        android:textColor="@color/red"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/activity_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/activity_empty"
+                        android:textColor="@color/muted"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/activity_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="@string/footer_hint"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_reset"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_btn_text"
+                    android:backgroundTint="@null"
+                    android:minWidth="160dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/action_reset"
+                    android:textAllCaps="false"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <!-- Bottom navigation -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/surface"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/tab_notes"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tab_notes_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.12"
-                android:text="@string/kicker_sync"
-                android:textColor="@color/red"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/sync_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/sync_idle"
-                android:textColor="@color/fg"
-                android:textSize="16sp" />
-
-            <TextView
-                android:id="@+id/last_sync"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/never_synced"
+                android:text="@string/tab_notes"
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btn_sync"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_btn_primary"
-                android:backgroundTint="@null"
-                android:fontFamily="sans-serif-medium"
-                android:stateListAnimator="@null"
-                android:text="@string/action_sync"
-                android:textAllCaps="false"
-                android:textColor="@color/fg"
-                android:textSize="17sp" />
-
-            <ProgressBar
-                android:id="@+id/progress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_marginTop="12dp"
-                android:indeterminate="true"
-                android:indeterminateTint="@color/red"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/result_summary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textColor="@color/muted"
-                android:textSize="13sp"
-                android:visibility="gone" />
+            <View
+                android:id="@+id/tab_notes_ind"
+                android:layout_width="28dp"
+                android:layout_height="2dp"
+                android:layout_marginTop="4dp"
+                android:background="@color/red"
+                android:visibility="invisible" />
         </LinearLayout>
 
-        <!-- Activity card -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:id="@+id/tab_graph"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tab_graph_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.12"
-                android:text="@string/kicker_activity"
-                android:textColor="@color/red"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/activity_empty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/activity_empty"
+                android:text="@string/tab_graph"
                 android:textColor="@color/muted"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
-            <LinearLayout
-                android:id="@+id/activity_list"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+            <View
+                android:id="@+id/tab_graph_ind"
+                android:layout_width="28dp"
+                android:layout_height="2dp"
+                android:layout_marginTop="4dp"
+                android:background="@color/red"
+                android:visibility="invisible" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+        <LinearLayout
+            android:id="@+id/tab_sync"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:text="@string/footer_hint"
-            android:textColor="@color/muted"
-            android:textSize="12sp" />
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/btn_reset"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_btn_text"
-            android:backgroundTint="@null"
-            android:minWidth="160dp"
-            android:stateListAnimator="@null"
-            android:text="@string/action_reset"
-            android:textAllCaps="false"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/tab_sync_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/tab_sync"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <View
+                android:id="@+id/tab_sync_ind"
+                android:layout_width="28dp"
+                android:layout_height="2dp"
+                android:layout_marginTop="4dp"
+                android:background="@color/red"
+                android:visibility="invisible" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

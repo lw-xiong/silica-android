@@ -2,9 +2,33 @@
 
 ![CI](https://github.com/lw-xiong/silica-android/actions/workflows/ci.yml/badge.svg)
 
-The Android companion for [Silica](https://github.com/lw-xiong/Silica): syncs a
-vault folder to the desktop over **LAN Direct** — token-checked plain HTTP on
-the local Wi-Fi, no cloud account, no Syncthing.
+The Android companion for [Silica](https://github.com/lw-xiong/Silica): browse,
+read, edit, and graph a vault on the phone, and sync it to the desktop over
+**LAN Direct** — token-checked plain HTTP on the local Wi-Fi, no cloud account,
+no Syncthing.
+
+## What the app does
+
+Three tabs, the same shape as Obsidian mobile's bottom bar and Silica's
+desktop workspace:
+
+- **Notes** — vault browser with search, a `+ New` note button, and the list of
+  `.md` files. Long-press a row to delete it (confirm dialog; the deletion
+  propagates on the next sync, guarded by the base hash). Tap a row to read.
+- **Reader** — Obsidian-flavoured markdown rendered natively: headings, bold,
+  italic, strikethrough, inline code, fenced code, blockquotes, lists, task
+  checkboxes, frontmatter as pills, tappable red `[[wikilinks]]` and
+  `[md](links)`, plus a **Linked from** backlinks list. *Edit* opens the
+  editor.
+- **Editor** — plain markdown source with a small insert toolbar
+  (`[[ ]]`, `** **`, `#`, `` ` ` ``) like Obsidian's mobile toolbar. Saves on
+  *Save*, on back, and on pause; writes are atomic (temp + rename).
+- **Graph** — force-directed link graph drawn with Canvas, mirroring Silica's
+  desktop layout constants (`crates/silica/src/graph/layout.rs`: golden-angle
+  spiral seed, `repel*1500/d²`, `link_distance 250`, alpha annealing). Tap a
+  node to open it, drag to pan, pinch to zoom.
+- **Sync** — connect (address, port, pairing code), *Sync now*, per-file
+  activity, reset sync state.
 
 ## How the repos connect
 
@@ -28,7 +52,8 @@ silica /path/to/vault --lan-sync
 ```
 
 The hub prints the LAN address, port and a six-digit pairing code. In the app:
-enter address + port + pairing code, **Connect**, then **Sync now**.
+open **Sync**, enter address + port + pairing code, **Connect**, then
+**Sync now**. The Notes and Graph tabs fill up from the pulled vault.
 
 ## Sync model
 
@@ -48,7 +73,7 @@ enter address + port + pairing code, **Connect**, then **Sync now**.
 ## Build and test
 
 ```sh
-./gradlew test            # JVM tests: engine + HTTP client against a fake hub
+./gradlew test            # JVM tests: sync engine, HTTP client, markdown, graph, note store
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -58,11 +83,14 @@ JDK 17, Android SDK 34. On a MIUI device, adb install needs Developer options
 
 ## Design
 
-Black, red, white — the palette Silica's dark theme reads as, with red spent
-only on the primary action and problems. One screen, one primary button, no
-bottom tabs: a sync companion should be openable in one glance. Everything is
-a `ScrollView` of weighted cards, so phone sizes from ~320 dp up to tablets
-render the same structure; touch targets are ≥ 48 dp.
+Black, red, white — the palette Silica's dark theme reads as, with red spent on
+the active tab, the primary action, kickers and problems only. Native
+framework views (zero runtime dependencies), one Activity per screen (main
+tabs, reader, editor). Everything scrolls or weights, so phone sizes from
+~320 dp up to tablets keep the same structure; touch targets are ≥ 48 dp.
+Obsidian's Android app does the same job with a Capacitor WebView around its
+web app; this one stays native and keeps the wire + markdown + graph logic in
+pure Kotlin, unit-tested on the JVM.
 
 ## Limitations
 
@@ -70,8 +98,10 @@ render the same structure; touch targets are ≥ 48 dp.
   Wi-Fi, not on shared networks. TLS and a rotating code are the desktop's
   stated follow-ups.
 - Sync is manual (one tap); there is no background watcher by design.
-- The phone vault is app-private; there is no file browser yet — the desktop
-  remains the place to read and edit.
+- The vault is app-private; there is no import of an existing on-device vault
+  folder yet (it fills from the hub).
+- Markdown rendering covers the common Obsidian constructs; tables, embeds,
+  callouts, math and mermaid are not rendered yet.
 
 ## License
 

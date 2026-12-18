@@ -43,4 +43,36 @@
     <string name="err_bad_token">Wrong pairing code — check the 6 digits on the desktop.</string>
     <string name="err_connect">Could not connect — check the address and that the hub is running.</string>
     <string name="err_timeout">Timed out — is the desktop hub running?</string>
+
+    <string name="vault_local">local vault</string>
+    <string name="vault_fmt">vault · %1$s</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_graph">Graph</string>
+    <string name="tab_sync">Sync</string>
+    <string name="search_hint">Search notes</string>
+    <string name="action_new_note">+ New</string>
+    <string name="notes_empty">No notes yet. Connect on Sync and tap Sync now.</string>
+    <string name="no_matches">No notes match that search.</string>
+    <string name="new_note_title">New note</string>
+    <string name="new_note_hint">Note name</string>
+    <string name="create_positive">Create</string>
+    <string name="graph_loading">Laying out graph…</string>
+    <string name="graph_empty">No notes yet — sync to pull your vault.</string>
+    <string name="graph_hint_fmt">%1$d notes · %2$d links · tap a node, drag to pan, pinch to zoom</string>
+    <string name="back">‹ Back</string>
+    <string name="edit">Edit</string>
+    <string name="save">Save</string>
+    <string name="save_ok">Saved</string>
+    <string name="linked_from">LINKED FROM</string>
+    <string name="no_backlinks">No backlinks yet.</string>
+    <string name="not_found">Note not found: %1$s</string>
+    <string name="delete_title">Delete note?</string>
+    <string name="delete_message">Delete "%1$s" from this phone? The next sync removes it from the desktop too.</string>
+    <string name="delete_positive">Delete</string>
+    <string name="deleted_toast">Deleted — sync to apply on desktop</string>
+    <string name="editor_title_fmt">Editing %1$s</string>
+    <string name="tb_wikilink">[[ ]]</string>
+    <string name="tb_bold">** **</string>
+    <string name="tb_heading">#</string>
+    <string name="tb_code">` `</string>
 </resources>
