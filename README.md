@@ -39,12 +39,34 @@ on the local Wi-Fi, no cloud account, no Syncthing).
 - **Sync & hub**: connect (address, port, pairing code), Sync now, activity
   log, reset sync state.
 
+## Color schemes
+
+Five schemes, switchable from the drawer → **Color scheme** (or the command
+palette), persisted and applied instantly:
+
+| Scheme | Base | Accent |
+|---|---|---|
+| Silica | Obsidian dark | `#D92D20` signal red (default) |
+| Obsidian | Obsidian dark | `#A882FF` violet (desktop Silica's default accent) |
+| Moonstone | Obsidian light (`moonstone`) | `#7B5CF6` violet |
+| Magma | warm dark (`#1A1210`) | `#F27127` magma orange |
+| Pacific | cool dark (`#141821`) | `#5B9DFF` blue |
+
+The dark and light palettes follow desktop Silica's `obsidian` / `moonstone`
+base themes (crates/silica/src/theme). Every view and drawable reads theme
+attributes (`?attr/c*`), so switching styles before `setContentView` re-themes
+the whole app including the editor highlighter, graph and drawer.
+
+The empty-state mark is the official Silica logo master
+(`crates/silica/assets/logo.png` from the desktop repo), never a redraw.
+
 ## Why this instead of Obsidian mobile
 
-- **Obsidian's feel, without the account.** Same dark tokens, tab strip,
-  floating pill navbar, drawer, live-preview editor and graph — but the vault
-  syncs over your own LAN to your desktop through a token-checked local hub:
-  no Obsidian account, no Sync subscription, no Syncthing relay, no cloud.
+- **Obsidian's feel, without the account.** Same dark tokens, five color
+  schemes (dark and light), tab strip, floating pill navbar, drawer,
+  live-preview editor and graph — but the vault syncs over your own LAN to
+  your desktop through a token-checked local hub: no Obsidian account, no
+  Sync subscription, no Syncthing relay, no cloud.
 - **Sync on save.** Saving an edit while connected pushes it to the hub in the
   background; the three-way engine never overwrites a concurrent edit (it keeps
   a conflict copy on the phone instead).

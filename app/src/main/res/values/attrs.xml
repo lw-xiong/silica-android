@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="SilicaColors">
+        <attr name="cBg" format="color" />
+        <attr name="cBgAlt" format="color" />
+        <attr name="cSurface" format="color" />
+        <attr name="cSurfaceAlt" format="color" />
+        <attr name="cSurfacePressed" format="color" />
+        <attr name="cBorder" format="color" />
+        <attr name="cBorderStrong" format="color" />
+        <attr name="cDivider" format="color" />
+        <attr name="cFg" format="color" />
+        <attr name="cMuted" format="color" />
+        <attr name="cFaint" format="color" />
+        <attr name="cAccent" format="color" />
+        <attr name="cAccentPressed" format="color" />
+        <attr name="cAccentDim" format="color" />
+        <attr name="cAccentSoft" format="color" />
+        <attr name="cRipple" format="color" />
+        <attr name="cRippleStrong" format="color" />
+        <attr name="cCodeBg" format="color" />
+        <attr name="cScrim" format="color" />
+    </declare-styleable>
+</resources>

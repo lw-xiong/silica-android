@@ -103,6 +103,9 @@
     <string name="empty_title">No note open</string>
     <string name="empty_new">New note</string>
     <string name="empty_files">Browse files</string>
+    <string name="drawer_scheme">Color scheme</string>
+    <string name="scheme_title">Color scheme</string>
+    <string name="cmd_scheme">Change color scheme</string>
     <string name="switcher_footer">Tap a note to open · type a new name to create</string>
     <string name="palette_footer">Type to filter commands</string>
     <string name="toggle_to_reading">Reading view</string>

@@ -122,8 +122,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         prefs = getSharedPreferences("silica", MODE_PRIVATE)
+        setTheme(Schemes.byKey(prefs.getString("scheme", null)).style)
+        setContentView(R.layout.activity_main)
+        Palette.load(this)
 
         root = findViewById(R.id.root)
         tabContainer = findViewById(R.id.tab_container)
@@ -219,6 +221,10 @@ class MainActivity : Activity() {
         active = 0
         renderTabStrip()
         showTab(0)
+        prefs.getString("reopen", null)?.let { path ->
+            prefs.edit().remove("reopen").apply()
+            if (File(vaultDir, path).isFile) openNote(path)
+        }
         maybeRunFromIntent(intent)
     }
 
@@ -775,6 +781,9 @@ class MainActivity : Activity() {
             col.addView(drawerRow(getString(R.string.drawer_palette), R.drawable.ic_command, 0, false) {
                 closeOverlays(); showPalette()
             })
+            col.addView(drawerRow(getString(R.string.drawer_scheme), R.drawable.ic_palette, 0, false) {
+                closeOverlays(); showSchemePicker()
+            })
         }
         fillRows()
         drawerRefresh = { fillRows() }
@@ -1140,6 +1149,7 @@ class MainActivity : Activity() {
             R.string.cmd_close_tab to { closeOverlays(); closeTab(active) },
             R.string.cmd_rename to { closeOverlays(); currentTab()?.takeIf { it.kind == TabKind.NOTE }?.let { renameNoteDialog(it.key) } },
             R.string.cmd_delete to { closeOverlays(); currentTab()?.takeIf { it.kind == TabKind.NOTE }?.let { confirmDeleteNote(it.key) } },
+            R.string.cmd_scheme to { closeOverlays(); showSchemePicker() },
         )
         var shown = commands
         val adapter = object : BaseAdapter() {
@@ -1180,6 +1190,90 @@ class MainActivity : Activity() {
             shown.getOrNull(position)?.second?.invoke()
         }
         input.requestFocus()
+    }
+
+    private fun showSchemePicker() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(dp(8), dp(14), dp(8), dp(10))
+        }
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.scheme_title)
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Palette.FG)
+            setPadding(dp(14), dp(2), dp(10), dp(10))
+        })
+        panel.addView(View(this).apply {
+            setBackgroundColor(Palette.BORDER)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                marginStart = dp(8)
+                marginEnd = dp(8)
+            }
+        })
+        val activeKey = prefs.getString("scheme", "silica")
+        for (sc in Schemes.ALL) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(12), 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)).apply { topMargin = dp(2) }
+                setBackgroundResource(R.drawable.bg_row)
+                isClickable = true
+                setOnClickListener { selectScheme(sc.key) }
+            }
+            val swatch = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(sc.swatchBg)
+                    setStroke(if (sc.key == activeKey) dp(2) else dp(1), if (sc.key == activeKey) Palette.ACCENT else Palette.BORDER_STRONG)
+                    cornerRadius = dp(9).toFloat()
+                }
+            }
+            swatch.addView(View(this).apply {
+                layoutParams = FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(sc.swatchAccent)
+                    cornerRadius = dp(4).toFloat()
+                }
+            })
+            row.addView(swatch)
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            texts.addView(TextView(this).apply {
+                text = sc.name
+                textSize = 15f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (sc.key == activeKey) Palette.ACCENT else Palette.FG)
+            })
+            texts.addView(TextView(this).apply {
+                text = sc.subtitle
+                textSize = 12f
+                setTextColor(Palette.MUTED)
+            })
+            row.addView(texts)
+            if (sc.key == activeKey) {
+                row.addView(ImageView(this).apply {
+                    setImageResource(R.drawable.ic_check)
+                    setColorFilter(Palette.ACCENT)
+                    layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
+                })
+            }
+            panel.addView(row)
+        }
+        overlayBase(panel)
+    }
+
+    private fun selectScheme(key: String) {
+        val cur = currentTab()
+        val edit = prefs.edit().putString("scheme", key)
+        if (cur != null && cur.kind == TabKind.NOTE && cur.key.isNotEmpty()) edit.putString("reopen", cur.key)
+        edit.apply()
+        recreate()
     }
 
     // ---- Note actions ----------------------------------------------------
@@ -1348,6 +1442,9 @@ class MainActivity : Activity() {
 
     private fun maybeRunFromIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
+        intent.getStringExtra("scheme")?.let { key ->
+            if (key != prefs.getString("scheme", "silica")) { selectScheme(key); return }
+        }
         when (intent.getStringExtra("tab")) {
             "graph" -> openSpecial(TabKind.GRAPH)
             "search" -> openSpecial(TabKind.SEARCH)
@@ -1376,6 +1473,7 @@ class MainActivity : Activity() {
         }
         if (intent.getBooleanExtra("switcher", false)) showQuickSwitcher()
         if (intent.getBooleanExtra("palette", false)) showPalette()
+        if (intent.getBooleanExtra("schemes", false)) showSchemePicker()
         if (intent.getBooleanExtra("tabs", false)) showTabSwitcher()
         val host = intent.getStringExtra("host") ?: return
         inputHost.setText(host)

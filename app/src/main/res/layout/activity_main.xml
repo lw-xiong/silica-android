@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="?attr/cBg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,7 +19,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
-                android:background="@color/bg_alt"
+                android:background="?attr/cBgAlt"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -47,13 +47,13 @@
                     android:contentDescription="@string/action_new_note"
                     android:padding="11dp"
                     android:src="@drawable/ic_plus"
-                    android:tint="@color/muted" />
+                    android:tint="?attr/cMuted" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@color/divider" />
+                android:background="?attr/cDivider" />
         </LinearLayout>
 
         <!-- Content -->
@@ -87,7 +87,7 @@
                         android:layout_marginTop="10dp"
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.01"
-                        android:textColor="@color/fg"
+                        android:textColor="?attr/cFg"
                         android:textSize="28sp" />
 
                     <LinearLayout
@@ -106,7 +106,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:lineSpacingMultiplier="1.55"
-                        android:textColor="@color/fg"
+                        android:textColor="?attr/cFg"
                         android:textSize="16sp" />
 
                     <LinearLayout
@@ -123,14 +123,14 @@
                             android:fontFamily="sans-serif-medium"
                             android:letterSpacing="0.06"
                             android:text="@string/linked_from"
-                            android:textColor="@color/muted"
+                            android:textColor="?attr/cMuted"
                             android:textSize="12sp" />
 
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginTop="8dp"
-                            android:background="@color/divider" />
+                            android:background="?attr/cDivider" />
 
                         <LinearLayout
                             android:id="@+id/backlinks_list"
@@ -145,7 +145,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="24dp"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </ScrollView>
@@ -171,8 +171,8 @@
                     android:paddingTop="12dp"
                     android:paddingRight="18dp"
                     android:paddingBottom="76dp"
-                    android:textColor="@color/fg"
-                    android:textColorHint="@color/faint"
+                    android:textColor="?attr/cFg"
+                    android:textColorHint="?attr/cFaint"
                     android:textSize="16sp" />
 
                 <HorizontalScrollView
@@ -221,7 +221,7 @@
                     android:paddingTop="7dp"
                     android:paddingRight="14dp"
                     android:paddingBottom="7dp"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/cMuted"
                     android:textSize="12sp" />
             </FrameLayout>
 
@@ -243,15 +243,15 @@
                     android:background="@drawable/bg_input"
                     android:drawableLeft="@drawable/ic_search"
                     android:drawablePadding="8dp"
-                    android:drawableTint="@color/faint"
+                    android:drawableTint="?attr/cFaint"
                     android:hint="@string/search_pane_hint"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:paddingLeft="12dp"
                     android:paddingRight="12dp"
                     android:singleLine="true"
-                    android:textColor="@color/fg"
-                    android:textColorHint="@color/faint"
+                    android:textColor="?attr/cFg"
+                    android:textColorHint="?attr/cFaint"
                     android:textSize="15sp" />
 
                 <TextView
@@ -263,7 +263,7 @@
                     android:paddingRight="16dp"
                     android:paddingBottom="8dp"
                     android:text="@string/search_pane_empty"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/cMuted"
                     android:textSize="12sp" />
 
                 <ListView
@@ -272,7 +272,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:clipToPadding="false"
-                    android:divider="@color/divider"
+                    android:divider="?attr/cDivider"
                     android:dividerHeight="1dp"
                     android:listSelector="@android:color/transparent"
                     android:paddingBottom="92dp" />
@@ -304,7 +304,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.08"
                         android:text="@string/kicker_connection"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="11sp" />
 
                     <LinearLayout
@@ -320,7 +320,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/status_not_connected"
-                            android:textColor="@color/fg"
+                            android:textColor="?attr/cFg"
                             android:textSize="17sp" />
 
                         <LinearLayout
@@ -339,7 +339,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/label_host"
-                                    android:textColor="@color/muted"
+                                    android:textColor="?attr/cMuted"
                                     android:textSize="12sp" />
 
                                 <EditText
@@ -355,8 +355,8 @@
                                     android:paddingLeft="12dp"
                                     android:paddingRight="12dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/fg"
-                                    android:textColorHint="@color/faint"
+                                    android:textColor="?attr/cFg"
+                                    android:textColorHint="?attr/cFaint"
                                     android:textSize="15sp" />
                             </LinearLayout>
 
@@ -370,7 +370,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/label_port"
-                                    android:textColor="@color/muted"
+                                    android:textColor="?attr/cMuted"
                                     android:textSize="12sp" />
 
                                 <EditText
@@ -387,8 +387,8 @@
                                     android:paddingLeft="12dp"
                                     android:paddingRight="12dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/fg"
-                                    android:textColorHint="@color/faint"
+                                    android:textColor="?attr/cFg"
+                                    android:textColorHint="?attr/cFaint"
                                     android:textSize="15sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -398,7 +398,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:text="@string/label_code"
-                            android:textColor="@color/muted"
+                            android:textColor="?attr/cMuted"
                             android:textSize="12sp" />
 
                         <EditText
@@ -416,8 +416,8 @@
                             android:paddingLeft="12dp"
                             android:paddingRight="12dp"
                             android:singleLine="true"
-                            android:textColor="@color/fg"
-                            android:textColorHint="@color/faint"
+                            android:textColor="?attr/cFg"
+                            android:textColorHint="?attr/cFaint"
                             android:textSize="15sp" />
 
                         <Button
@@ -431,7 +431,7 @@
                             android:stateListAnimator="@null"
                             android:text="@string/action_connect"
                             android:textAllCaps="false"
-                            android:textColor="@color/fg"
+                            android:textColor="?attr/cFg"
                             android:textSize="15sp" />
 
                         <TextView
@@ -439,7 +439,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:textColor="@color/red"
+                            android:textColor="?attr/cAccent"
                             android:textSize="13sp"
                             android:visibility="gone" />
                     </LinearLayout>
@@ -453,7 +453,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.08"
                         android:text="@string/kicker_sync"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="11sp" />
 
                     <LinearLayout
@@ -469,7 +469,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/sync_idle"
-                            android:textColor="@color/fg"
+                            android:textColor="?attr/cFg"
                             android:textSize="16sp" />
 
                         <TextView
@@ -478,7 +478,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="@string/never_synced"
-                            android:textColor="@color/muted"
+                            android:textColor="?attr/cMuted"
                             android:textSize="13sp" />
 
                         <Button
@@ -502,7 +502,7 @@
                             android:layout_height="3dp"
                             android:layout_marginTop="12dp"
                             android:indeterminate="true"
-                            android:indeterminateTint="@color/red"
+                            android:indeterminateTint="?attr/cAccent"
                             android:visibility="gone" />
 
                         <TextView
@@ -510,7 +510,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:textColor="@color/muted"
+                            android:textColor="?attr/cMuted"
                             android:textSize="13sp"
                             android:visibility="gone" />
                     </LinearLayout>
@@ -524,7 +524,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.08"
                         android:text="@string/kicker_activity"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="11sp" />
 
                     <LinearLayout
@@ -539,7 +539,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/activity_empty"
-                            android:textColor="@color/muted"
+                            android:textColor="?attr/cMuted"
                             android:textSize="14sp" />
 
                         <LinearLayout
@@ -556,7 +556,7 @@
                         android:gravity="center"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/footer_hint"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="12sp" />
 
                     <Button
@@ -571,7 +571,7 @@
                         android:stateListAnimator="@null"
                         android:text="@string/action_reset"
                         android:textAllCaps="false"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/cMuted"
                         android:textSize="13sp" />
                 </LinearLayout>
             </ScrollView>
@@ -589,7 +589,7 @@
                 android:elevation="6dp"
                 android:padding="10dp"
                 android:src="@drawable/ic_pencil"
-                android:tint="@color/muted"
+                android:tint="?attr/cMuted"
                 android:visibility="gone" />
 
             <!-- Empty workspace -->
@@ -603,13 +603,11 @@
                 android:paddingRight="36dp">
 
                 <ImageView
-                    android:layout_width="108dp"
-                    android:layout_height="172dp"
-                    android:alpha="0.7"
+                    android:layout_width="176dp"
+                    android:layout_height="176dp"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_logo_wireframe"
-                    android:tint="@color/muted" />
+                    android:src="@drawable/ic_silica_logo" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -617,7 +615,7 @@
                     android:layout_marginTop="26dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/empty_title"
-                    android:textColor="@color/fg"
+                    android:textColor="?attr/cFg"
                     android:textSize="18sp" />
 
                 <TextView
@@ -627,7 +625,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="2dp"
                     android:text="@string/empty_workspace"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/cMuted"
                     android:textSize="14sp" />
 
                 <Button
@@ -654,7 +652,7 @@
                     android:stateListAnimator="@null"
                     android:text="@string/empty_files"
                     android:textAllCaps="false"
-                    android:textColor="@color/fg"
+                    android:textColor="?attr/cFg"
                     android:textSize="14sp" />
             </LinearLayout>
         </FrameLayout>
@@ -688,7 +686,7 @@
                     android:contentDescription="@string/back"
                     android:padding="12dp"
                     android:src="@drawable/ic_chevron_left"
-                    android:tint="@color/fg" />
+                    android:tint="?attr/cFg" />
 
                 <ImageView
                     android:id="@+id/nav_forward"
@@ -699,7 +697,7 @@
                     android:contentDescription="@string/back"
                     android:padding="12dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/fg" />
+                    android:tint="?attr/cFg" />
 
                 <ImageView
                     android:id="@+id/nav_search"
@@ -710,7 +708,7 @@
                     android:contentDescription="@string/quick_switcher_hint"
                     android:padding="12dp"
                     android:src="@drawable/ic_search"
-                    android:tint="@color/fg" />
+                    android:tint="?attr/cFg" />
 
                 <ImageView
                     android:id="@+id/nav_new"
@@ -721,7 +719,7 @@
                     android:contentDescription="@string/drawer_new_note"
                     android:padding="12dp"
                     android:src="@drawable/ic_plus"
-                    android:tint="@color/fg" />
+                    android:tint="?attr/cFg" />
 
                 <FrameLayout
                     android:id="@+id/nav_tabs"
@@ -736,7 +734,7 @@
                         android:contentDescription="@string/tab_switcher_title"
                         android:padding="12dp"
                         android:src="@drawable/ic_tabs"
-                        android:tint="@color/fg" />
+                        android:tint="?attr/cFg" />
 
                     <TextView
                         android:id="@+id/nav_tab_count"
@@ -768,7 +766,7 @@
                     android:contentDescription="@string/drawer_files"
                     android:padding="12dp"
                     android:src="@drawable/ic_menu"
-                    android:tint="@color/fg" />
+                    android:tint="?attr/cFg" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>

@@ -152,11 +152,26 @@ Pass single-line `--es` values — a newline breaks `am` quoting.
 
 ## Empty workspace
 
-`ic_logo_wireframe` is the Silica crystal-in-ore mark drawn as monochrome line
-art (shield contour, centre crystal with spine and facet, crack lines, ore
-holes), tinted muted and centred above "No note open" — the same treatment as
-Obsidian's `logo-wireframe` (a stroke-only logo, never the coloured raster).
-Keep it outline-only; do not embed `logo.png`.
+`drawable-nodpi/ic_silica_logo.png` is the official Silica logo master
+(`lw-xiong/Silica` → `crates/silica/assets/logo.png`, quartz crystal in dark
+ore with orange fissures), shown untinted above "No note open". Never redraw
+the mark by hand; `docs/img/silica-logo.svg` in the desktop repo is the stale
+Scoria-era amber rock, not Silica.
+
+## Color schemes
+
+Themes are Android theme attributes: `values/attrs.xml` declares `cBg..cScrim`,
+`values/themes.xml` defines `Theme.Silica` (default Silica red) and one style
+per scheme (`SchemeSilica`, `SchemeObsidian`, `SchemeMoonstone`, `SchemeMagma`,
+`SchemePacific`). Layouts and drawables reference `?attr/c*` — never
+`@color/...` — so a scheme is just a style. `Schemes.ALL` in `Theme.kt` holds
+key, name, subtitle, style and picker swatch colours; `Palette.load(this)`
+mirrors the resolved attrs into the mutable `Palette` fields for code-drawn
+views. `MainActivity.onCreate` calls `setTheme(Schemes.byKey(prefs["scheme"]).style)`
+before `setContentView`, and `selectScheme` persists the key, remembers the
+open note in `reopen`, and calls `recreate()`. Adding a scheme = new style +
+one `Scheme` entry; test with `--es scheme <key>` and check both a dark and
+the light theme screens.
 
 On pause, a dirty editor is saved and, if a hub is configured, synced
 automatically — sync on save is the product's main differentiator (free LAN

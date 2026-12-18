@@ -1,19 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Color schemes: desktop Silica's Obsidian dark / Moonstone light bases plus accents.
+         Every view/drawable reads these attrs, so switching the style before setContentView
+         re-themes the whole app; Palette.load() mirrors them for code-drawn views. -->
     <style name="Theme.Silica" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="cBg">#1C1C1C</item>
+        <item name="cBgAlt">#232323</item>
+        <item name="cSurface">#282828</item>
+        <item name="cSurfaceAlt">#2E2E2E</item>
+        <item name="cSurfacePressed">#333333</item>
+        <item name="cBorder">#333333</item>
+        <item name="cBorderStrong">#3F3F3F</item>
+        <item name="cDivider">#2A2A2A</item>
+        <item name="cFg">#DADADA</item>
+        <item name="cMuted">#B3B3B3</item>
+        <item name="cFaint">#666666</item>
+        <item name="cAccent">#D92D20</item>
+        <item name="cAccentPressed">#B42318</item>
+        <item name="cAccentDim">#5A1713</item>
+        <item name="cAccentSoft">#33D92D20</item>
+        <item name="cRipple">#22FFFFFF</item>
+        <item name="cRippleStrong">#40FFFFFF</item>
+        <item name="cCodeBg">#2E2E2E</item>
+        <item name="cScrim">#B3000000</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorBackground">@color/bg</item>
-        <item name="android:colorAccent">@color/red</item>
-        <item name="android:colorPrimary">@color/bg</item>
-        <item name="android:colorPrimaryDark">@color/bg</item>
-        <item name="android:textColorPrimary">@color/fg</item>
-        <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:textColorHint">@color/faint</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:colorControlNormal">@color/muted</item>
-        <item name="android:colorControlActivated">@color/red</item>
-        <item name="android:colorControlHighlight">@color/surface_alt</item>
-        <item name="android:textColorHighlight">@color/red_soft</item>
+        <item name="android:colorBackground">?attr/cBg</item>
+        <item name="android:colorAccent">?attr/cAccent</item>
+        <item name="android:colorPrimary">?attr/cBg</item>
+        <item name="android:colorPrimaryDark">?attr/cBg</item>
+        <item name="android:textColorPrimary">?attr/cFg</item>
+        <item name="android:textColorSecondary">?attr/cMuted</item>
+        <item name="android:textColorHint">?attr/cFaint</item>
+        <item name="android:statusBarColor">?attr/cBg</item>
+        <item name="android:navigationBarColor">?attr/cBg</item>
+        <item name="android:colorControlNormal">?attr/cMuted</item>
+        <item name="android:colorControlActivated">?attr/cAccent</item>
+        <item name="android:colorControlHighlight">?attr/cSurfaceAlt</item>
+        <item name="android:textColorHighlight">?attr/cAccentSoft</item>
+    </style>
+
+    <!-- Default: Silica red on Obsidian dark. Inherits Theme.Silica. -->
+    <style name="Theme.Silica.SchemeSilica" parent="Theme.Silica" />
+
+    <!-- Obsidian dark with Obsidian's violet accent (desktop Silica default). -->
+    <style name="Theme.Silica.SchemeObsidian" parent="Theme.Silica">
+        <item name="cAccent">#A882FF</item>
+        <item name="cAccentPressed">#8B63E8</item>
+        <item name="cAccentDim">#3A2D66</item>
+        <item name="cAccentSoft">#33A882FF</item>
+    </style>
+
+    <!-- Moonstone: desktop Silica's light base theme. -->
+    <style name="Theme.Silica.SchemeMoonstone" parent="Theme.Silica">
+        <item name="cBg">#FFFFFF</item>
+        <item name="cBgAlt">#F1F1F1</item>
+        <item name="cSurface">#F6F6F6</item>
+        <item name="cSurfaceAlt">#ECECEC</item>
+        <item name="cSurfacePressed">#E2E2E2</item>
+        <item name="cBorder">#E4E4E4</item>
+        <item name="cBorderStrong">#D2D2D2</item>
+        <item name="cDivider">#E9E9E9</item>
+        <item name="cFg">#222222</item>
+        <item name="cMuted">#5C5C5C</item>
+        <item name="cFaint">#9A9A9A</item>
+        <item name="cAccent">#7B5CF6</item>
+        <item name="cAccentPressed">#6848E0</item>
+        <item name="cAccentDim">#CFC4F9</item>
+        <item name="cAccentSoft">#227B5CF6</item>
+        <item name="cRipple">#14000000</item>
+        <item name="cRippleStrong">#26000000</item>
+        <item name="cCodeBg">#F0F0F0</item>
+        <item name="cScrim">#66000000</item>
+    </style>
+
+    <!-- Magma: warm dark, magma orange accent. -->
+    <style name="Theme.Silica.SchemeMagma" parent="Theme.Silica">
+        <item name="cBg">#1A1210</item>
+        <item name="cBgAlt">#201714</item>
+        <item name="cSurface">#241915</item>
+        <item name="cSurfaceAlt">#2C1F19</item>
+        <item name="cSurfacePressed">#35251D</item>
+        <item name="cBorder">#3A2A22</item>
+        <item name="cBorderStrong">#4C372C</item>
+        <item name="cDivider">#2A1E18</item>
+        <item name="cFg">#EDE3DA</item>
+        <item name="cMuted">#BFAFA5</item>
+        <item name="cFaint">#7A6860</item>
+        <item name="cAccent">#F27127</item>
+        <item name="cAccentPressed">#D05A16</item>
+        <item name="cAccentDim">#5A2A10</item>
+        <item name="cAccentSoft">#33F27127</item>
+        <item name="cCodeBg">#2A1D18</item>
+    </style>
+
+    <!-- Pacific: cool dark, blue accent. -->
+    <style name="Theme.Silica.SchemePacific" parent="Theme.Silica">
+        <item name="cBg">#141821</item>
+        <item name="cBgAlt">#1A202B</item>
+        <item name="cSurface">#1E2532</item>
+        <item name="cSurfaceAlt">#262F40</item>
+        <item name="cSurfacePressed">#2E394D</item>
+        <item name="cBorder">#2B3546</item>
+        <item name="cBorderStrong">#3A485E</item>
+        <item name="cDivider">#222B3A</item>
+        <item name="cFg">#DCE3EE</item>
+        <item name="cMuted">#A7B3C6</item>
+        <item name="cFaint">#64708A</item>
+        <item name="cAccent">#5B9DFF</item>
+        <item name="cAccentPressed">#3F82EA</item>
+        <item name="cAccentDim">#253C63</item>
+        <item name="cAccentSoft">#335B9DFF</item>
+        <item name="cCodeBg">#1A2130</item>
     </style>
 </resources>

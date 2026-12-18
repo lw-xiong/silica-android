@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/ripple_strong">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/cRippleStrong">
     <item>
         <selector>
-            <item android:state_enabled="false"><shape><solid android:color="@color/red_dim"/><corners android:radius="12dp"/></shape></item>
-            <item android:state_pressed="true"><shape><solid android:color="@color/red_pressed"/><corners android:radius="12dp"/></shape></item>
-            <item><shape><solid android:color="@color/red"/><corners android:radius="12dp"/></shape></item>
+            <item android:state_enabled="false"><shape><solid android:color="?attr/cAccentDim"/><corners android:radius="12dp"/></shape></item>
+            <item android:state_pressed="true"><shape><solid android:color="?attr/cAccentPressed"/><corners android:radius="12dp"/></shape></item>
+            <item><shape><solid android:color="?attr/cAccent"/><corners android:radius="12dp"/></shape></item>
         </selector>
     </item>
 </ripple>
