@@ -204,8 +204,7 @@ recentre, tap a node to open. Paints set their colours from `Palette` in
 `drawable-nodpi/ic_silica_logo.png` is the official Silica logo master
 (`lw-xiong/Silica` → `crates/silica/assets/logo.png`, quartz crystal in dark
 ore with orange fissures), shown untinted above "No note open". Never redraw
-the mark by hand; `docs/img/silica-logo.svg` in the desktop repo is the stale
-Scoria-era amber rock, not Silica.
+the mark by hand.
 
 ## Color schemes
 
