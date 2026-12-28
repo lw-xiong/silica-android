@@ -207,6 +207,26 @@ see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - The empty-state logo is the official master
   (`crates/silica/assets/logo.png` from the desktop repo).
 
+## FAQ
+
+**What is Silica for Android?**
+A native Android vault client in the shape of Obsidian mobile — tabs, live-preview editor, reading view, graph, canvas, PDF, search — that pairs with the Silica desktop app over LAN Direct.
+
+**Is Silica for Android an Obsidian alternative?**
+It is a clean-room, MIT-licensed Android client for Obsidian-format vaults, independent of Obsidian. It reads the same Markdown, `.canvas` and `.base` files.
+
+**Does it need an account, cloud or subscription?**
+No. Sync is LAN Direct over your local network using a 6-digit pairing code — no account, no subscription, no cloud, no Syncthing relay.
+
+**Does it work without the desktop app?**
+It pairs with the Silica desktop hub (`silica-lan-sync`) over the local network; it does not import an existing on-device vault on its own.
+
+**How big and fast is it?**
+0.9 MB release APK, zero runtime dependencies, no WebView, ~0.43 s cold start on the test phone.
+
+**Is it free?**
+Yes, MIT licensed — same as Silica.
+
 ## License
 
 MIT — same as Silica.
