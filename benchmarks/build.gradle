@@ -1,0 +1,49 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '1.9.24'
+    id 'me.champeau.jmh' version '0.7.2'
+}
+
+// The benchmarks compile the app's pure-Kotlin sources directly (the files
+// with no android.* dependency), so they measure the code that ships.
+sourceSets {
+    main {
+        kotlin {
+            srcDir '../app/src/main/java'
+            include 'io/lwx/silica/Markdown.kt'
+            include 'io/lwx/silica/Syntax.kt'
+            include 'io/lwx/silica/GraphData.kt'
+            include 'io/lwx/silica/NoteStore.kt'
+            include 'io/lwx/silica/SyncEngine.kt'
+        }
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions.jvmTarget = '17'
+}
+
+dependencies {
+    // org.json comes from android.jar on the device; the JVM needs a real one.
+    implementation 'org.json:json:20240303'
+}
+
+jmh {
+    jmhVersion = '0.2.1'
+    warmupIterations = 2
+    warmup = '1s'
+    iterations = 3
+    timeOnIteration = '1s'
+    fork = 1
+    // A System.gc() between iterations keeps a GC pause from landing inside
+    // a measurement window.
+    forceGC = true
+    // `-Pbench=<regex>` runs a subset, e.g. `-Pbench=GraphLayout`.
+    if (project.hasProperty('bench')) {
+        includes = [project.property('bench').toString()]
+    }
+}

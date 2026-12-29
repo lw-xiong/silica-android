@@ -115,7 +115,14 @@ app/src/test/java/io/lwx/silica/
 ./gradlew test                    # JVM tests (also compile-checks the app)
 ./gradlew assembleDebug           # APK at app/build/outputs/apk/debug/
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew -p benchmarks jmh       # JMH benchmarks (JDK 21, submodule; see README)
 ```
+
+`benchmarks/` is a standalone JVM build that compiles the android-free files
+of `app/src/main/java` (listed in `benchmarks/build.gradle`); if one of them
+gains an `android.*` import, drop it from that list or the benchmarks stop
+compiling. CodSpeed runs them in walltime mode on every PR
+(`.github/workflows/codspeed.yml`).
 
 Debug-build automation hook (`BuildConfig.DEBUG` guards `maybeRunFromIntent`):
 MIUI blocks adb input injection, so navigation and editing are driven from
