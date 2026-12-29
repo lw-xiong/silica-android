@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lw-xiong/silica-android/actions/workflows/ci.yml"><img src="https://github.com/lw-xiong/silica-android/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://app.codspeed.io/lw-xiong/silica-android?utm_source=badge"><img src="https://img.shields.io/endpoint?url=https://codspeed.io/badge.json" alt="CodSpeed"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84.svg" alt="Android 8+">
   <img src="https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg" alt="Zero runtime dependencies">
@@ -188,6 +189,22 @@ JDK 17, Android SDK 34, `minSdk 26`. On MIUI, adb install needs Developer
 options → *Install via USB*. MIUI also blocks adb tap injection, so the debug
 build exposes `am start` extras that call the same methods as the UI buttons —
 see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Benchmarks
+
+JMH benchmarks in [`benchmarks/`](benchmarks) measure the pure-Kotlin core on
+the JVM: Markdown parsing and live-preview spans on a long note, the graph
+layout, full-text search, backlinks, graph building and quick switcher over a
+300-note vault, and a no-change sync. [CodSpeed](https://codspeed.io) runs
+them on every pull request and reports regressions. They are a standalone
+Gradle build (no Android SDK) and need JDK 21:
+
+```sh
+git submodule update --init benchmarks/third-party/codspeed-jvm
+git -C benchmarks/third-party/codspeed-jvm submodule update --init --recursive jmh-fork
+./gradlew -p benchmarks jmh                      # all benchmarks
+./gradlew -p benchmarks jmh -Pbench=GraphLayout  # a subset (regex)
+```
 
 ## Documentation
 
